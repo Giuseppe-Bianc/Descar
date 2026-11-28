@@ -1,5 +1,5 @@
 use crate::location::{source_location::SourceLocation, source_span::SourceSpan};
-use std::sync::Arc;
+use std::{sync::Arc};
 
 /// Tracks source positions through efficient offset-to-location conversion.
 ///
@@ -62,8 +62,10 @@ impl LineTracker {
         let mut line_starts = vec![0];
         let mut line_char_starts = vec![0];
 
-        let mut char_starts = Vec::with_capacity(char_count + 1);
-        let mut utf16_offsets = Vec::with_capacity(char_count + 1);
+        let char_countp1 = char_count + 1;
+
+        let mut char_starts = Vec::with_capacity(char_countp1);
+        let mut utf16_offsets = Vec::with_capacity(char_countp1);
 
         let mut utf16_offset = 0;
         let mut code_point_offset = 0;
@@ -91,9 +93,6 @@ impl LineTracker {
                         line_starts.push(byte_offset + ch.len_utf8());
                         line_char_starts.push(code_point_offset);
                     }
-
-
-
 
                 _ => {}
             }
