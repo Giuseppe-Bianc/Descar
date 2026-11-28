@@ -1,5 +1,5 @@
 use crate::location::{source_location::SourceLocation, source_span::SourceSpan};
-use std::{sync::Arc};
+use std::sync::Arc;
 
 /// Tracks source positions through efficient offset-to-location conversion.
 ///
