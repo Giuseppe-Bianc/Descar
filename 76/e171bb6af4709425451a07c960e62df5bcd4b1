@@ -1,0 +1,14 @@
+crates/descar-core/src/location/line_tracker.rs
+  h_361662506da91f 2,65-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "76e171bb6af4709425451a07c960e62df5bcd4b1",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
