@@ -229,7 +229,7 @@ enum Repr {
 #[derive(Clone, PartialEq, Eq)]
 pub struct LineTracker {
     /// Original source code content, shared via Arc. The text is not copied.
-    source: Arc<String>,
+    source: Arc<str>,
 
     /// Line and character index.
     index: Repr,
@@ -295,16 +295,14 @@ impl LineTracker {
     /// * `file_path` - The path of the source file. The tracker stores the path and uses it for spans.
     /// * `source` - The source text. The tracker takes ownership of the text.
     #[must_use]
-    pub fn new(file_path: &str, mut source: String) -> Self {
+    pub fn new(file_path: &str, source: &str) -> Self {
         // `u32::MAX` itself is excluded: the line count can be `len + 1`.
         let index = if u32::try_from(source.len()).is_ok_and(|len| len < u32::MAX) {
             Repr::Narrow(Index::new(&source))
         } else {
             Repr::Wide(Index::new(&source))
         };
-        source.shrink_to_fit();
-
-        Self { source: Arc::new(source), index, file_path: Arc::from(file_path) }
+        Self { source: Arc::from(source), index, file_path: Arc::from(file_path) }
     }
 
     /// Returns the complete source text of the tracker.

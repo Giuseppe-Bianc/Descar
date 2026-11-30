@@ -39,7 +39,7 @@ impl<'a> Lexer<'a> {
     /// * `source` - The source text to tokenize.
     #[must_use]
     pub fn new(file_path: &str, source: &'a str) -> Self {
-        let line_tracker = LineTracker::new(file_path, source.to_owned());
+        let line_tracker = LineTracker::new(file_path, source);
         let source_len = source.len();
         let inner = TokenKind::lexer(source);
         Self { inner, line_tracker, source_len, eof_emitted: false }
