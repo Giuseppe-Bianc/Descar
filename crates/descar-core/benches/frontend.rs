@@ -93,9 +93,9 @@ fn semantic_declaration_benchmarks(c: &mut Criterion) {
             BenchmarkId::new("without_initializer", binding_count),
             &without_initializer,
             |bencher, statements| {
-                bencher.iter_batched(
+                bencher.iter_batched_ref(
                     TypeChecker::new,
-                    |mut checker| {
+                    |checker| {
                         black_box(checker.check(black_box(statements.as_slice())));
                     },
                     BatchSize::SmallInput,
@@ -108,9 +108,9 @@ fn semantic_declaration_benchmarks(c: &mut Criterion) {
             BenchmarkId::new("with_initializer", binding_count),
             &with_initializer,
             |bencher, statements| {
-                bencher.iter_batched(
+                bencher.iter_batched_ref(
                     TypeChecker::new,
-                    |mut checker| {
+                    |checker| {
                         black_box(checker.check(black_box(statements.as_slice())));
                     },
                     BatchSize::SmallInput,
