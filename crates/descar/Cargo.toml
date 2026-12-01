@@ -19,3 +19,7 @@ tracing-subscriber = { workspace = true }
 
 [lints]
 workspace = true
+
+[[bin]]
+name = "descar"
+bench = false
