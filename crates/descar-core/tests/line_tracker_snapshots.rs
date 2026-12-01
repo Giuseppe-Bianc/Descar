@@ -16,7 +16,7 @@ fn render_location(label: &str, location: SourceLocation) -> String {
 
 #[test]
 fn snapshots_empty_source() {
-    let tracker = LineTracker::new("test.lang", String::new());
+    let tracker = LineTracker::new("test.lang", "");
     let location = tracker.location_for(0);
 
     assert_snapshot!("empty_source", render_location("location", location));
@@ -25,7 +25,7 @@ fn snapshots_empty_source() {
 #[test]
 fn snapshots_ascii_boundaries() {
     let source = "abc";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let rendered = (0..=source.len())
         .map(|offset| render_location(&format!("offset_{offset}"), tracker.location_for(offset)))
@@ -38,7 +38,7 @@ fn snapshots_ascii_boundaries() {
 #[test]
 fn snapshots_unicode_coordinate_spaces() {
     let source = "Aé€😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let boundary_offsets = [0, 1, 3, 6, 10, 11];
 
@@ -54,7 +54,7 @@ fn snapshots_unicode_coordinate_spaces() {
 #[test]
 fn snapshots_unicode_column_semantics() {
     let source = "A😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let before_emoji = tracker.location_for(1);
     let before_b = tracker.location_for(5);
@@ -77,7 +77,7 @@ fn snapshots_line_endings() {
     let mut rendered = Vec::new();
 
     for (name, source) in cases {
-        let tracker = LineTracker::new("test.lang", source.to_string());
+        let tracker = LineTracker::new("test.lang", source);
         let offset = source.find('b').expect("test source must contain b");
         let location = tracker.location_for(offset);
 
@@ -90,7 +90,7 @@ fn snapshots_line_endings() {
 #[test]
 fn snapshots_mixed_line_endings() {
     let source = "one\ntwo\rthree\r\nfour\u{2028}five\u{2029}six";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let line_starts = [
         0,
@@ -113,7 +113,7 @@ fn snapshots_mixed_line_endings() {
 #[test]
 fn snapshots_empty_lines() {
     let source = "\n\n\n";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let offsets = [0, 1, 2, 3];
 
@@ -129,7 +129,7 @@ fn snapshots_empty_lines() {
 #[test]
 fn snapshots_unicode_after_newline() {
     let source = "abc\nAé😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let offsets = ["abc\n".len(), "abc\nA".len(), "abc\nAé".len(), "abc\nAé😀".len(), "abc\nAé😀B".len()];
 
@@ -158,7 +158,7 @@ fn snapshots_eof_positions() {
     let rendered = cases
         .into_iter()
         .map(|(name, source)| {
-            let tracker = LineTracker::new("test.lang", source.to_string());
+            let tracker = LineTracker::new("test.lang", source);
             render_location(name, tracker.location_for(source.len()))
         })
         .collect::<Vec<_>>()
@@ -170,7 +170,7 @@ fn snapshots_eof_positions() {
 #[test]
 fn snapshots_span_with_unicode() {
     let source = "A😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let span = tracker.span_for(1..5);
 
@@ -199,7 +199,7 @@ fn snapshots_extended_unicode_line_endings() {
     let rendered = cases
         .into_iter()
         .map(|(name, source)| {
-            let tracker = LineTracker::new("test.lang", source.to_string());
+            let tracker = LineTracker::new("test.lang", source);
             let offset = source.find('b').expect("test source must contain b");
             render_location(name, tracker.location_for(offset))
         })

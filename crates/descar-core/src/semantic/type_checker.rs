@@ -251,7 +251,6 @@ impl TypeChecker {
     /// An initializer must be assignable to the declared type. Each binding is
     /// then inserted into the current scope with its type, mutability, and source
     /// location.
-
     fn visit_var_declaration(
         &mut self, bindings: &[VarBinding], type_syntax: &TypeSyntax, is_mutable: bool, span: &SourceSpan,
     ) {

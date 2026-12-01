@@ -2,7 +2,7 @@ use descar_core::location::line_tracker::LineTracker;
 
 #[test]
 fn location_for_zero_offset() {
-    let tracker = LineTracker::new("test.lang", "abc".to_string());
+    let tracker = LineTracker::new("test.lang", "abc");
 
     let location = tracker.location_for(0);
 
@@ -16,7 +16,7 @@ fn location_for_zero_offset() {
 
 #[test]
 fn location_for_eof_after_single_character() {
-    let tracker = LineTracker::new("test.lang", "a".to_string());
+    let tracker = LineTracker::new("test.lang", "a");
 
     let location = tracker.location_for(1);
 
@@ -30,7 +30,7 @@ fn location_for_eof_after_single_character() {
 
 #[test]
 fn location_for_eof_after_trailing_newline() {
-    let tracker = LineTracker::new("test.lang", "abc\n".to_string());
+    let tracker = LineTracker::new("test.lang", "abc\n");
 
     let location = tracker.location_for(4);
 
@@ -44,7 +44,7 @@ fn location_for_eof_after_trailing_newline() {
 
 #[test]
 fn location_for_eof_after_trailing_cr() {
-    let tracker = LineTracker::new("test.lang", "abc\r".to_string());
+    let tracker = LineTracker::new("test.lang", "abc\r");
 
     let location = tracker.location_for(4);
 
@@ -54,7 +54,7 @@ fn location_for_eof_after_trailing_cr() {
 
 #[test]
 fn location_for_eof_after_trailing_crlf() {
-    let tracker = LineTracker::new("test.lang", "abc\r\n".to_string());
+    let tracker = LineTracker::new("test.lang", "abc\r\n");
 
     let location = tracker.location_for(5);
 
@@ -64,7 +64,7 @@ fn location_for_eof_after_trailing_crlf() {
 
 #[test]
 fn location_for_empty_lines() {
-    let tracker = LineTracker::new("test.lang", "\n\n\n".to_string());
+    let tracker = LineTracker::new("test.lang", "\n\n\n");
 
     assert_eq!(tracker.location_for(0).line(), 1);
     assert_eq!(tracker.location_for(1).line(), 2);
@@ -74,7 +74,7 @@ fn location_for_empty_lines() {
 
 #[test]
 fn location_for_empty_source_only_has_eof_position() {
-    let tracker = LineTracker::new("test.lang", String::new());
+    let tracker = LineTracker::new("test.lang", "");
 
     let location = tracker.location_for(0);
 
@@ -88,7 +88,7 @@ fn location_for_empty_source_only_has_eof_position() {
 
 #[test]
 fn location_for_only_crlf_sequences() {
-    let tracker = LineTracker::new("test.lang", "\r\n\r\n\r\n".to_string());
+    let tracker = LineTracker::new("test.lang", "\r\n\r\n\r\n");
 
     let location = tracker.location_for(6);
 
@@ -99,7 +99,7 @@ fn location_for_only_crlf_sequences() {
 #[test]
 fn location_for_mixed_line_endings() {
     let source = "a\nb\rc\r\nd\u{2028}e\u{2029}f";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let second_line_start = tracker.location_for("a\n".len());
     let third_line_start = tracker.location_for("a\nb\r".len());
@@ -117,7 +117,7 @@ fn location_for_mixed_line_endings() {
 #[test]
 fn location_for_multiple_consecutive_unicode_line_separators() {
     let source = "\u{2028}\u{2028}\u{2029}\u{2029}";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     assert_eq!(tracker.location_for(0).line(), 1);
     assert_eq!(tracker.location_for(3).line(), 2);
@@ -129,7 +129,7 @@ fn location_for_multiple_consecutive_unicode_line_separators() {
 #[test]
 fn location_for_bmp_multibyte_character() {
     let source = "éX";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     // `é` occupies 2 UTF-8 bytes but one UTF-16 code unit and one code point.
     let location = tracker.location_for(2);
@@ -145,7 +145,7 @@ fn location_for_bmp_multibyte_character() {
 #[test]
 fn location_for_three_byte_bmp_character() {
     let source = "€X";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     // `€` occupies 3 UTF-8 bytes.
     let location = tracker.location_for(3);
@@ -160,7 +160,7 @@ fn location_for_three_byte_bmp_character() {
 #[test]
 fn location_for_supplementary_character() {
     let source = "😀X";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     // 😀 occupies 4 UTF-8 bytes and 2 UTF-16 code units.
     let location = tracker.location_for(4);
@@ -176,7 +176,7 @@ fn location_for_supplementary_character() {
 #[test]
 fn location_for_mixed_bmp_and_supplementary_characters() {
     let source = "Aé😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     // UTF-8 byte offsets:
     // A   = 0
@@ -203,7 +203,7 @@ fn location_for_mixed_bmp_and_supplementary_characters() {
 #[test]
 fn location_for_unicode_character_at_beginning_of_line() {
     let source = "\n😀X";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let location = tracker.location_for(1);
 
@@ -216,7 +216,7 @@ fn location_for_unicode_character_at_beginning_of_line() {
 #[test]
 fn location_for_unicode_character_after_newline() {
     let source = "abc\n😀X";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let location = tracker.location_for(8);
 
@@ -230,7 +230,7 @@ fn location_for_unicode_character_after_newline() {
 #[test]
 fn location_for_many_supplementary_characters() {
     let source = "😀😀😀X";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     // Three emojis = 12 UTF-8 bytes and 6 UTF-16 units.
     let location = tracker.location_for(12);
@@ -246,7 +246,7 @@ fn location_for_many_supplementary_characters() {
 #[test]
 fn location_for_unicode_line_separator_with_unicode_content() {
     let source = "é\u{2028}😀X";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let offset = "é\u{2028}".len();
     let location = tracker.location_for(offset);
@@ -262,7 +262,7 @@ fn location_for_unicode_line_separator_with_unicode_content() {
 #[test]
 #[should_panic(expected = "out of bounds")]
 fn location_for_offset_greater_than_source_length() {
-    let tracker = LineTracker::new("test.lang", "abc".to_string());
+    let tracker = LineTracker::new("test.lang", "abc");
 
     let _ = tracker.location_for(usize::MAX);
 }
@@ -270,7 +270,7 @@ fn location_for_offset_greater_than_source_length() {
 #[test]
 #[should_panic(expected = "not a UTF-8 character boundary")]
 fn location_for_offset_inside_two_byte_utf8_character() {
-    let tracker = LineTracker::new("test.lang", "é".to_string());
+    let tracker = LineTracker::new("test.lang", "é");
 
     // `é` occupies bytes 0 and 1. Offset 1 is not a character boundary.
     let _ = tracker.location_for(1);
@@ -279,7 +279,7 @@ fn location_for_offset_inside_two_byte_utf8_character() {
 #[test]
 #[should_panic(expected = "not a UTF-8 character boundary")]
 fn location_for_offset_inside_three_byte_utf8_character() {
-    let tracker = LineTracker::new("test.lang", "€".to_string());
+    let tracker = LineTracker::new("test.lang", "€");
 
     let _ = tracker.location_for(1);
 }
@@ -287,7 +287,7 @@ fn location_for_offset_inside_three_byte_utf8_character() {
 #[test]
 #[should_panic(expected = "not a UTF-8 character boundary")]
 fn location_for_offset_inside_four_byte_utf8_character() {
-    let tracker = LineTracker::new("test.lang", "😀".to_string());
+    let tracker = LineTracker::new("test.lang", "😀");
 
     let _ = tracker.location_for(1);
 }
@@ -295,7 +295,7 @@ fn location_for_offset_inside_four_byte_utf8_character() {
 #[test]
 fn location_for_all_valid_boundaries_of_unicode_source() {
     let source = "Aé€😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let expected = [
         // offset, line, column, UTF-16 index, code-point offset
@@ -321,7 +321,7 @@ fn location_for_all_valid_boundaries_of_unicode_source() {
 #[test]
 fn location_for_preserves_absolute_code_point_offset_across_lines() {
     let source = "A😀\nBé\n€C";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let c_offset = source.find('C').expect("C must exist");
 
@@ -338,7 +338,7 @@ fn location_for_preserves_absolute_code_point_offset_across_lines() {
 #[test]
 fn span_for_with_unicode_source_returns_complete_locations() {
     let source = "A😀B";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let span = tracker.span_for(1..5);
 
@@ -365,7 +365,7 @@ fn span_for_with_unicode_source_returns_complete_locations() {
 
 #[test]
 fn span_for_empty_range_creates_point_span() {
-    let tracker = LineTracker::new("test.lang", "abc".to_string());
+    let tracker = LineTracker::new("test.lang", "abc");
 
     let span = tracker.span_for(2..2);
 
@@ -377,7 +377,7 @@ fn span_for_empty_range_creates_point_span() {
 
 #[test]
 fn get_line_handles_empty_first_line() {
-    let tracker = LineTracker::new("test.lang", "\nsecond".to_string());
+    let tracker = LineTracker::new("test.lang", "\nsecond");
 
     assert_eq!(tracker.get_line(1), Some(""));
     assert_eq!(tracker.get_line(2), Some("second"));
@@ -385,7 +385,7 @@ fn get_line_handles_empty_first_line() {
 
 #[test]
 fn get_line_handles_empty_lines_between_content() {
-    let tracker = LineTracker::new("test.lang", "first\n\nthird".to_string());
+    let tracker = LineTracker::new("test.lang", "first\n\nthird");
 
     assert_eq!(tracker.get_line(1), Some("first"));
     assert_eq!(tracker.get_line(2), Some(""));
@@ -394,7 +394,7 @@ fn get_line_handles_empty_lines_between_content() {
 
 #[test]
 fn get_line_handles_trailing_empty_line() {
-    let tracker = LineTracker::new("test.lang", "first\n".to_string());
+    let tracker = LineTracker::new("test.lang", "first\n");
 
     assert_eq!(tracker.get_line(1), Some("first"));
     assert_eq!(tracker.get_line(2), Some(""));
@@ -402,7 +402,7 @@ fn get_line_handles_trailing_empty_line() {
 
 #[test]
 fn get_line_handles_crlf_without_returning_terminator() {
-    let tracker = LineTracker::new("test.lang", "first\r\nsecond".to_string());
+    let tracker = LineTracker::new("test.lang", "first\r\nsecond");
 
     assert_eq!(tracker.get_line(1), Some("first"));
     assert_eq!(tracker.get_line(2), Some("second"));
@@ -410,7 +410,7 @@ fn get_line_handles_crlf_without_returning_terminator() {
 
 #[test]
 fn get_line_handles_unicode_line_terminators() {
-    let tracker = LineTracker::new("test.lang", "first\u{2028}second\u{2029}third".to_string());
+    let tracker = LineTracker::new("test.lang", "first\u{2028}second\u{2029}third");
 
     assert_eq!(tracker.get_line(1), Some("first"));
     assert_eq!(tracker.get_line(2), Some("second"));
@@ -420,7 +420,7 @@ fn get_line_handles_unicode_line_terminators() {
 #[test]
 fn location_for_next_line_character() {
     let source = "a\u{0085}b";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let offset = "a\u{0085}".len();
     let location = tracker.location_for(offset);
@@ -436,7 +436,7 @@ fn location_for_next_line_character() {
 #[test]
 fn location_for_all_unicode_line_separators() {
     let source = "a\u{0085}b\u{2028}c\u{2029}d";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let second_line = tracker.location_for("a\u{0085}".len());
     let third_line = tracker.location_for("a\u{0085}b\u{2028}".len());
@@ -450,7 +450,7 @@ fn location_for_all_unicode_line_separators() {
 #[test]
 fn location_for_extended_unicode_line_terminators() {
     let source = "a\u{000B}b\u{000C}c\u{0085}d\u{2028}e\u{2029}f";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     let offsets = [
         "a\u{000B}".len(),
@@ -469,8 +469,7 @@ fn location_for_extended_unicode_line_terminators() {
 
 #[test]
 fn get_line_strips_extended_unicode_line_terminators() {
-    let tracker =
-        LineTracker::new("test.lang", "one\u{000B}two\u{000C}three\u{0085}four\u{2028}five\u{2029}six".to_string());
+    let tracker = LineTracker::new("test.lang", "one\u{000B}two\u{000C}three\u{0085}four\u{2028}five\u{2029}six");
 
     assert_eq!(tracker.get_line(1), Some("one"));
     assert_eq!(tracker.get_line(2), Some("two"));
@@ -483,7 +482,7 @@ fn get_line_strips_extended_unicode_line_terminators() {
 #[test]
 fn location_for_tabulated_prefix_offsets_across_crlf_and_unicode() {
     let source = "Aé😀\r\nB\u{2028}C";
-    let tracker = LineTracker::new("test.lang", source.to_string());
+    let tracker = LineTracker::new("test.lang", source);
 
     // offset, line, column, UTF-16 offset, absolute code-point offset
     let expected = [

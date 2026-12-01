@@ -24,7 +24,7 @@ fn make_span(file: &str, start_line: usize, start_col: usize, end_line: usize, e
 #[test]
 fn test_report_errors_empty() {
     set_colors_enabled(false);
-    let tracker = LineTracker::new("test.dr", "let a = 1;".to_string());
+    let tracker = LineTracker::new("test.dr", "let a = 1;");
     let reporter = ErrorReporter::new(tracker);
 
     let output = reporter.report_errors(vec![]);
@@ -35,7 +35,7 @@ fn test_report_errors_empty() {
 fn test_report_single_lexer_error_with_code_and_help() {
     set_colors_enabled(false);
     let source = "let a = @invalid;\nlet b = 2;";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let span = make_span("test.dr", 1, 9, 1, 10);
@@ -59,7 +59,7 @@ fn test_report_single_lexer_error_with_code_and_help() {
 fn test_report_syntax_error_without_code_or_help() {
     set_colors_enabled(false);
     let source = "fun foo() {";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let span = make_span("test.dr", 1, 11, 1, 12);
@@ -78,7 +78,7 @@ fn test_report_syntax_error_without_code_or_help() {
 fn test_report_type_error() {
     set_colors_enabled(false);
     let source = "let x: i32 = \"hello\";";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let span = make_span("test.dr", 1, 14, 1, 21);
@@ -102,7 +102,7 @@ fn test_report_type_error() {
 #[test]
 fn test_report_io_error() {
     set_colors_enabled(false);
-    let tracker = LineTracker::new("test.dr", String::new());
+    let tracker = LineTracker::new("test.dr", "");
     let reporter = ErrorReporter::new(tracker);
 
     let io_err = io::Error::new(io::ErrorKind::NotFound, "file 'main.dr' not found");
@@ -122,7 +122,7 @@ fn test_report_io_error() {
 fn test_report_multiline_span_underline() {
     set_colors_enabled(false);
     let source = "/* unclosed\n   multiline\n   comment";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let span = make_span("test.dr", 1, 1, 3, 11);
@@ -145,7 +145,7 @@ fn test_report_multiline_span_underline() {
 fn test_report_error_with_zero_length_span() {
     set_colors_enabled(false);
     let source = "let a = ;";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     // start_col == end_col (length 0 -> clamped to .max(1))
@@ -168,7 +168,7 @@ fn test_report_line_not_found_in_tracker() {
     set_colors_enabled(false);
     // LineTracker has only 1 line, but error points to line 10
     let source = "let a = 1;";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let span = make_span("test.dr", 10, 5, 10, 10);
@@ -192,7 +192,7 @@ fn test_report_line_not_found_in_tracker() {
 fn test_report_empty_source_line() {
     set_colors_enabled(false);
     let source = "\n\n";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     // Line 1 is empty
@@ -211,7 +211,7 @@ fn test_report_empty_source_line() {
 fn test_report_column_zero_saturating_sub() {
     set_colors_enabled(false);
     let source = "bad token";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     // Column 0 should saturate to 0 offset rather than underflow
@@ -228,7 +228,7 @@ fn test_report_column_zero_saturating_sub() {
 fn test_report_inverted_columns_in_same_line() {
     set_colors_enabled(false);
     let source = "xyz = 123;";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     // end_col < start_col: saturating_sub ensures no panic and .max(1) yields 1 '^'
@@ -245,7 +245,7 @@ fn test_report_inverted_columns_in_same_line() {
 fn test_report_multiple_errors_sequential() {
     set_colors_enabled(false);
     let source = "let a = @;\nlet b: i32 = false;";
-    let tracker = LineTracker::new("test.dr", source.to_string());
+    let tracker = LineTracker::new("test.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let err1 = CompileError::LexerError {

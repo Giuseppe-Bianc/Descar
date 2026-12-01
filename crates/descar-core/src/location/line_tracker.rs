@@ -298,9 +298,9 @@ impl LineTracker {
     pub fn new(file_path: &str, source: &str) -> Self {
         // `u32::MAX` itself is excluded: the line count can be `len + 1`.
         let index = if u32::try_from(source.len()).is_ok_and(|len| len < u32::MAX) {
-            Repr::Narrow(Index::new(&source))
+            Repr::Narrow(Index::new(source))
         } else {
-            Repr::Wide(Index::new(&source))
+            Repr::Wide(Index::new(source))
         };
         Self { source: Arc::from(source), index, file_path: Arc::from(file_path) }
     }
@@ -341,7 +341,7 @@ impl LineTracker {
     ///
     /// ```
     /// use descar_core::location::line_tracker::LineTracker;
-    /// let tracker = LineTracker::new("main.dr", String::from("ab\ncd"));
+    /// let tracker = LineTracker::new("main.dr", "ab\ncd");
     /// let location = tracker.location_for(4);
     /// assert_eq!(location.line(), 2);
     /// assert_eq!(location.column(), 2);
@@ -405,7 +405,7 @@ impl LineTracker {
     ///
     /// ```
     /// use descar_core::location::line_tracker::LineTracker;
-    /// let tracker = LineTracker::new("main.dr", String::from("first\r\nsecond\n"));
+    /// let tracker = LineTracker::new("main.dr", "first\r\nsecond\n");
     /// assert_eq!(tracker.get_line(1), Some("first"));
     /// assert_eq!(tracker.get_line(2), Some("second"));
     /// assert_eq!(tracker.get_line(3), Some(""));

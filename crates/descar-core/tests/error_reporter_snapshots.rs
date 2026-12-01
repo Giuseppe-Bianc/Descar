@@ -22,7 +22,7 @@ fn snapshots_error_categories_and_codes() {
     set_colors_enabled(false);
 
     let source = "let x = @;\nfun test() {\n    let y: i32 = \"str\";\n}\n";
-    let tracker = LineTracker::new("sample.dr", source.to_string());
+    let tracker = LineTracker::new("sample.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let errors = vec![
@@ -56,7 +56,7 @@ fn snapshots_multiline_and_boundary_formatting() {
     set_colors_enabled(false);
 
     let source = "struct Foo {\n    a: i32,\n    b: string,\n}\n";
-    let tracker = LineTracker::new("sample.dr", source.to_string());
+    let tracker = LineTracker::new("sample.dr", source);
     let reporter = ErrorReporter::new(tracker);
 
     let errors = vec![
