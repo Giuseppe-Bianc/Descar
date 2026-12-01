@@ -1,0 +1,16 @@
+crates/descar/Cargo.toml
+  h_361662506da91f 22-25
+crates/descar-cli/Cargo.toml
+  h_361662506da91f 21-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "06bd78c8f3949a36513f571fa90c0d7258eb6d6f",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
