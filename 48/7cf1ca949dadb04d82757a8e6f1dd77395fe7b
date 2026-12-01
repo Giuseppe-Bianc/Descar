@@ -1,0 +1,19 @@
+crates/descar-core/benches/frontend.rs
+  s_5052dcb70cca8f::t_a50ecc7d8cfd18 4,68,73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "487cf1ca949dadb04d82757a8e6f1dd77395fe7b",
+  "prompts": {},
+  "sessions": {
+    "s_5052dcb70cca8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e65-d210-7a03-958c-878a80a9264d",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
