@@ -1,9 +1,7 @@
 use std::{hint::black_box, sync::Arc, time::Duration};
 
 use criterion::measurement::WallTime;
-use criterion::{
-    BatchSize, BenchmarkGroup, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main,
-};
+use criterion::{BatchSize, BenchmarkGroup, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use descar_core::{
     lex::lexer::{Lexer, lexer_tokenize_with_errors},
     location::{source_location::SourceLocation, source_span::SourceSpan},
@@ -67,18 +65,12 @@ fn variable_declaration(binding_count: usize, with_initializer: bool) -> Vec<Stm
     let bindings = (0..binding_count)
         .map(|index| VarBinding {
             name: format!("variable_{index:05}"),
-            initializer: with_initializer
-                .then(|| Expr::new_number_literal(Number::I32(42), span.clone())),
+            initializer: with_initializer.then(|| Expr::new_number_literal(Number::I32(42), span.clone())),
             span: span.clone(),
         })
         .collect();
 
-    vec![Stmt::VarDeclaration {
-        bindings,
-        type_annotation: TypeSyntax::I32,
-        is_mutable: true,
-        span,
-    }]
+    vec![Stmt::VarDeclaration { bindings, type_annotation: TypeSyntax::I32, is_mutable: true, span }]
 }
 
 fn semantic_declaration_benchmarks(c: &mut Criterion) {
