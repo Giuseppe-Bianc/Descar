@@ -21,7 +21,10 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 insta = { workspace = true }
-criterion = "0.8"
+criterion = { workspace = true }
+
+[lib]
+bench = false
 
 [[bench]]
 name = "frontend"

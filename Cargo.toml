@@ -15,6 +15,7 @@ regex = "1.13.1"
 logos = "0.16.1"
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "ansi"] }
+criterion = { version = "0.8.2", features = ["html_reports"] }
 
 [workspace.lints.clippy]
 pedantic = "warn"
@@ -25,3 +26,10 @@ inefficient_to_string = "warn"
 [profile.dev.package]
 insta.opt-level = 3
 similar.opt-level = 3
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[profile.bench]
+debug = "line-tables-only"
