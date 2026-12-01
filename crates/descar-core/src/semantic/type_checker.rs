@@ -251,10 +251,12 @@ impl TypeChecker {
     /// An initializer must be assignable to the declared type. Each binding is
     /// then inserted into the current scope with its type, mutability, and source
     /// location.
+
     fn visit_var_declaration(
         &mut self, bindings: &[VarBinding], type_syntax: &TypeSyntax, is_mutable: bool, span: &SourceSpan,
     ) {
         let type_annotation = Self::resolve_type_syntax(type_syntax);
+
         for binding in bindings {
             if let Some(init_expr) = binding.initializer.as_ref()
                 && let Some(init_type) = self.visit_expr(init_expr)
@@ -267,10 +269,12 @@ impl TypeChecker {
                 );
             }
 
+            let name: Arc<str> = Arc::from(binding.name.as_str());
+
             self.declare_symbol(
-                &binding.name,
+                &name,
                 Symbol::Variable(VariableSymbol {
-                    name: binding.name.clone().into(),
+                    name: name.clone(),
                     ty: type_annotation.clone(),
                     mutable: is_mutable,
                     defined_at: span.clone(),
