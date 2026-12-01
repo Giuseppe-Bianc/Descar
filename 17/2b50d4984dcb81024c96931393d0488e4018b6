@@ -1,0 +1,37 @@
+crates/descar-core/benches/frontend.rs
+  h_361662506da91f 1-47
+  s_5052dcb70cca8f::t_7d639406d2292a 48-51
+crates/descar-core/src/semantic/type_checker.rs
+  h_361662506da91f 259,272-273,275,277
+crates/descar-core/Cargo.toml
+  s_0dbe2d84e91c0c::t_cd31887993d548 23-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "172b50d4984dcb81024c96931393d0488e4018b6",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0dbe2d84e91c0c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aed10efa-2262-4eef-a197-6b10aabde008",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    },
+    "s_5052dcb70cca8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e65-d210-7a03-958c-878a80a9264d",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
