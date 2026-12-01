@@ -1,0 +1,24 @@
+crates/descar-core/tests/error_reporter_snapshots.rs
+  h_361662506da91f 59
+crates/descar-core/tests/line_tracker_checkpoint_test.rs
+  h_361662506da91f 6
+crates/descar-core/tests/line_tracker_test.rs
+  h_361662506da91f 77,485
+crates/descar-core/src/location/line_tracker.rs
+  h_361662506da91f 344
+crates/descar-core/tests/error_reporter_tests.rs
+  h_361662506da91f 105
+crates/descar-core/tests/line_tracker_snapshots.rs
+  h_361662506da91f 19,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "b904febb86d14e4d11ad92da6dd3cca3cc242c5d",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
