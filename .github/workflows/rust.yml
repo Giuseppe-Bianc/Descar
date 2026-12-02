@@ -70,9 +70,20 @@ jobs:
           command: check
           args: --workspace --all-features --verbose
 
-      - name: Check DHAT heap profiling build
+      - name: Check and smoke-test DHAT heap profiling
         if: matrix.os == 'ubuntu-latest' && matrix.rust == 'stable'
-        run: cargo check --release -p descar --features dhat-heap --locked
+        shell: bash
+        run: |
+          cargo check --release -p descar --features dhat-heap --locked
+          cargo run --release -p descar --locked --features dhat-heap -- check dr_files/simple_test.dr
+          test -s dhat-heap.json
+          rm dhat-heap.json
+          if cargo run --release -p descar --locked --features dhat-heap -- check dr_files/does-not-exist.dr; then
+            echo "Expected the missing-file check to fail" >&2
+            exit 1
+          fi
+          test -s dhat-heap.json
+          rm dhat-heap.json
 
       - name: Run Tests
         uses: actions-rs/cargo@v1
