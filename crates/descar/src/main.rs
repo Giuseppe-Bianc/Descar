@@ -55,7 +55,7 @@ fn log_source_size(bytes: usize) {
     );
 }
 
-/// Reads a source file, reporting an I/O error and exiting if the read fails.
+/// Reads a source file, reporting an I/O error and returning a failure exit code if the read fails.
 fn read_input(path: &Path) -> Result<String, process::ExitCode> {
     trace!("reading source file");
     let input = fs::read_to_string(path).map_err(|e| {
@@ -65,7 +65,7 @@ fn read_input(path: &Path) -> Result<String, process::ExitCode> {
     log_source_size(input.len());
     Ok(input)
 }
-/// Returns the path as UTF-8, reporting an I/O error and exiting if conversion fails.
+/// Returns the path as UTF-8, reporting an I/O error and returning a failure exit code if conversion fails.
 fn path_to_str(path: &Path) -> Result<&str, process::ExitCode> {
     path.to_str().ok_or_else(|| {
         handle_io_error("I/O", format!("invalid file path '{}'", path.to_string_lossy()));
@@ -73,14 +73,10 @@ fn path_to_str(path: &Path) -> Result<&str, process::ExitCode> {
     })
 }
 
-/// Prints the diagnostics of a failed stage to stderr and exits with status code 1.
+/// Prints diagnostics for a failed stage to stderr and returns a failure exit code.
 ///
 /// The diagnostics are the output of the compiler, not log events, so `-q` does not hide them.
-fn stop_frontend(
-    stage: &'static str,
-    error_reporter: &ErrorReporter,
-    errors: Vec<CompileError>,
-) -> process::ExitCode {
+fn stop_frontend(stage: &'static str, error_reporter: &ErrorReporter, errors: Vec<CompileError>) -> process::ExitCode {
     debug!(stage, errors = errors.len(), "frontend stopped");
     eprintln!("{}", error_reporter.report_errors(errors));
     process::ExitCode::FAILURE
