@@ -55,7 +55,7 @@ fn log_source_size(bytes: usize) {
     );
 }
 
-/// Reads a source file, reporting an I/O error and returning a failure exit code if the read fails.
+/// Reads a source file, reporting an I/O error and exiting if the read fails.
 fn read_input(path: &Path) -> Result<String, process::ExitCode> {
     trace!("reading source file");
     let input = fs::read_to_string(path).map_err(|e| {
@@ -65,7 +65,7 @@ fn read_input(path: &Path) -> Result<String, process::ExitCode> {
     log_source_size(input.len());
     Ok(input)
 }
-/// Returns the path as UTF-8, reporting an I/O error and returning a failure exit code if conversion fails.
+/// Returns the path as UTF-8, reporting an I/O error and exiting if conversion fails.
 fn path_to_str(path: &Path) -> Result<&str, process::ExitCode> {
     path.to_str().ok_or_else(|| {
         handle_io_error("I/O", format!("invalid file path '{}'", path.to_string_lossy()));
@@ -73,7 +73,7 @@ fn path_to_str(path: &Path) -> Result<&str, process::ExitCode> {
     })
 }
 
-/// Prints diagnostics for a failed stage to stderr and returns a failure exit code.
+/// Prints the diagnostics of a failed stage to stderr and exits with status code 1.
 ///
 /// The diagnostics are the output of the compiler, not log events, so `-q` does not hide them.
 fn stop_frontend(
@@ -89,7 +89,7 @@ fn stop_frontend(
 /// Lexes, parses, and type-checks source input.
 ///
 /// Returns the parsed statements when all stages succeed. If any stage reports
-/// diagnostics, prints them and returns a failure exit code.
+/// diagnostics, prints them and exits with status code 1.
 fn run_frontend(file_path: &str, input: &str) -> Result<CompilationUnit, process::ExitCode> {
     trace!(source_len = input.len(), "lexing started");
     let mut lexer = Lexer::new(file_path, input);

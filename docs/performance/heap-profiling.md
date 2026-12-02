@@ -32,7 +32,7 @@ The official crate documentation describes the [profiling setup and viewer workf
 - Use the profile to locate allocation-heavy call paths and long-lived allocations. Do not use the profiled wall-clock time as a performance benchmark.
 - DHAT instruments heap allocations. It does not measure memory reads or writes.
 - Collection covers the lifetime of the profiler inside `main`. Runtime allocations before `main` and after it returns are outside the profiling window.
-- Compiler error paths return an exit code instead of terminating with `process::exit`, allowing the profiler to drop and flush its output. Argument-parser exits such as invalid command-line syntax occur before the compiler pipeline runs.
+- Compiler error paths return an exit code instead of terminating with `process::exit`, allowing the profiler to drop and flush its output. Invalid CLI syntax is handled by Clap after the profiler starts, but Clap may call `process::exit`, which bypasses the profiler destructor. Use a valid command when collecting a profile.
 
 ## Dependency status
 
