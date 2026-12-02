@@ -113,6 +113,16 @@ cargo fmt --all -- --check
 
 CI runs on Linux, macOS, and Windows for stable, beta, and nightly toolchains.
 
+## Heap profiling
+
+An opt-in `dhat-rs` heap profiler is available for the `descar` executable. It is isolated behind the `dhat-heap` feature and is enabled only in release builds.
+
+```sh
+cargo run --release -p descar --features dhat-heap -- compile dr_files/large_toy_program.dr
+```
+
+The run writes `dhat-heap.json` in the current working directory. See the [heap profiling guide](docs/performance/heap-profiling.md) for viewing profiles and interpreting results.
+
 ## Troubleshooting
 
 | Symptom | Possible cause | Action |

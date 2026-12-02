@@ -70,6 +70,10 @@ jobs:
           command: check
           args: --workspace --all-features --verbose
 
+      - name: Check DHAT heap profiling build
+        if: matrix.os == 'ubuntu-latest' && matrix.rust == 'stable'
+        run: cargo check --release -p descar --features dhat-heap --locked
+
       - name: Run Tests
         uses: actions-rs/cargo@v1
         with:

@@ -3,6 +3,10 @@
 //! This binary parses CLI arguments, invokes the core compiler, and reports
 //! diagnostics to the terminal.
 
+#[cfg(all(feature = "dhat-heap", not(debug_assertions), not(test)))]
+#[global_allocator]
+static DHAT_ALLOCATOR: dhat::Alloc = dhat::Alloc;
+
 mod logging;
 
 use console::style;
@@ -52,37 +56,41 @@ fn log_source_size(bytes: usize) {
 }
 
 /// Reads a source file, reporting an I/O error and exiting if the read fails.
-fn read_input(path: &Path) -> String {
+fn read_input(path: &Path) -> Result<String, process::ExitCode> {
     trace!("reading source file");
-    let input = fs::read_to_string(path).unwrap_or_else(|e| {
+    let input = fs::read_to_string(path).map_err(|e| {
         handle_io_error("I/O", format!("failed to read '{}': {}", path.to_string_lossy(), e));
-        process::exit(1);
-    });
+        process::ExitCode::FAILURE
+    })?;
     log_source_size(input.len());
-    input
+    Ok(input)
 }
 /// Returns the path as UTF-8, reporting an I/O error and exiting if conversion fails.
-fn path_to_str(path: &Path) -> &str {
-    path.to_str().unwrap_or_else(|| {
+fn path_to_str(path: &Path) -> Result<&str, process::ExitCode> {
+    path.to_str().ok_or_else(|| {
         handle_io_error("I/O", format!("invalid file path '{}'", path.to_string_lossy()));
-        process::exit(1);
+        process::ExitCode::FAILURE
     })
 }
 
 /// Prints the diagnostics of a failed stage to stderr and exits with status code 1.
 ///
 /// The diagnostics are the output of the compiler, not log events, so `-q` does not hide them.
-fn stop_frontend(stage: &'static str, error_reporter: &ErrorReporter, errors: Vec<CompileError>) -> ! {
+fn stop_frontend(
+    stage: &'static str,
+    error_reporter: &ErrorReporter,
+    errors: Vec<CompileError>,
+) -> process::ExitCode {
     debug!(stage, errors = errors.len(), "frontend stopped");
     eprintln!("{}", error_reporter.report_errors(errors));
-    process::exit(1);
+    process::ExitCode::FAILURE
 }
 
 /// Lexes, parses, and type-checks source input.
 ///
 /// Returns the parsed statements when all stages succeed. If any stage reports
 /// diagnostics, prints them and exits with status code 1.
-fn run_frontend(file_path: &str, input: &str) -> CompilationUnit {
+fn run_frontend(file_path: &str, input: &str) -> Result<CompilationUnit, process::ExitCode> {
     trace!(source_len = input.len(), "lexing started");
     let mut lexer = Lexer::new(file_path, input);
     let (tokens, lexer_errors) = lexer_tokenize_with_errors(&mut lexer);
@@ -90,14 +98,14 @@ fn run_frontend(file_path: &str, input: &str) -> CompilationUnit {
     let error_reporter = ErrorReporter::new(lexer.get_line_tracker().clone());
 
     if !lexer_errors.is_empty() {
-        stop_frontend("lexing", &error_reporter, lexer_errors);
+        return Err(stop_frontend("lexing", &error_reporter, lexer_errors));
     }
 
     trace!(tokens = tokens.len(), "parsing started");
     let (statements, parser_errors) = JsavParser::new(&tokens).parse();
     debug!(statements = statements.len(), errors = parser_errors.len(), "parsing finished");
     if !parser_errors.is_empty() {
-        stop_frontend("parsing", &error_reporter, parser_errors);
+        return Err(stop_frontend("parsing", &error_reporter, parser_errors));
     }
 
     trace!(statements = statements.len(), "type checking started");
@@ -105,16 +113,16 @@ fn run_frontend(file_path: &str, input: &str) -> CompilationUnit {
     let type_checker_errors = type_checker.check(&statements.declarations);
     debug!(errors = type_checker_errors.len(), "type checking finished");
     if !type_checker_errors.is_empty() {
-        stop_frontend("type checking", &error_reporter, type_checker_errors);
+        return Err(stop_frontend("type checking", &error_reporter, type_checker_errors));
     }
 
-    statements
+    Ok(statements)
 }
 
 /// Reads a source file and runs the frontend on it.
-fn analyze(path: &Path) -> CompilationUnit {
-    let input = read_input(path);
-    let file_path_str = path_to_str(path);
+fn analyze(path: &Path) -> Result<CompilationUnit, process::ExitCode> {
+    let input = read_input(path)?;
+    let file_path_str = path_to_str(path)?;
     run_frontend(file_path_str, &input)
 }
 
@@ -134,7 +142,7 @@ fn warn_ignored_options(args: &CompileArgs) {
     }
 }
 
-fn main() {
+fn run() -> process::ExitCode {
     let args = Args::parse();
 
     if let Some(Err(error)) = args.logging().map(logging::init) {
@@ -142,21 +150,44 @@ fn main() {
     }
 
     match args.command {
-        None => Args::command().print_help().expect("failed to print help"),
+        None => {
+            Args::command().print_help().expect("failed to print help");
+            process::ExitCode::SUCCESS
+        }
         Some(Command::Compile(args)) => {
             let _command = error_span!("compile", file = ?args.input).entered();
             debug!(optimize = ?args.optimize, emit_ir = args.emit_ir, diagnostics = args.diagnostics, output = ?args.output, "command started");
             warn_ignored_options(&args);
             let compilation_start = Instant::now();
-            let _compilation_unit = analyze(args.input.as_path());
-            info!(elapsed = ?compilation_start.elapsed(), "compilation succeeded");
+
+            match analyze(args.input.as_path()) {
+                Ok(_compilation_unit) => {
+                    info!(elapsed = ?compilation_start.elapsed(), "compilation succeeded");
+                    process::ExitCode::SUCCESS
+                }
+                Err(exit_code) => exit_code,
+            }
         }
         Some(Command::Check(args)) => {
             let _command = error_span!("check", file = ?args.input).entered();
             debug!("command started");
             let check_start = Instant::now();
-            let _compilation_unit = analyze(args.input.as_path());
-            info!(elapsed = ?check_start.elapsed(), "check succeeded");
+
+            match analyze(args.input.as_path()) {
+                Ok(_compilation_unit) => {
+                    info!(elapsed = ?check_start.elapsed(), "check succeeded");
+                    process::ExitCode::SUCCESS
+                }
+                Err(exit_code) => exit_code,
+            }
         }
     }
+}
+
+fn main() -> process::ExitCode {
+    // Drop the profiler on every normal return path so DHAT flushes its JSON output.
+    #[cfg(all(feature = "dhat-heap", not(debug_assertions), not(test)))]
+    let _profiler = dhat::Profiler::new_heap();
+
+    run()
 }
