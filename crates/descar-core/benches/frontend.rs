@@ -114,5 +114,39 @@ fn semantic_declaration_benchmarks(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, frontend_benchmarks, semantic_declaration_benchmarks);
+fn frontend_end_to_end_benchmarks(c: &mut Criterion) {
+    let mut group = c.benchmark_group("frontend/end_to_end");
+
+    configure_benchmark_group(&mut group, 5, 10);
+
+    group.throughput(Throughput::Bytes(SOURCE.len() as u64));
+
+    group.bench_function("large_toy_program", |b| {
+        b.iter(|| {
+            // 1. Lexer
+            let mut lexer = Lexer::new("large_toy_program.dr", black_box(SOURCE));
+
+            let (tokens, lexer_errors) = lexer_tokenize_with_errors(&mut lexer);
+
+            black_box(&lexer_errors);
+
+            // 2. Parser
+            let (unit, parser_errors) = JsavParser::new(black_box(&tokens)).parse();
+
+            black_box(&parser_errors);
+
+            // 3. TypeChecker
+            let mut checker = TypeChecker::new();
+
+            let type_errors = checker.check(black_box(&unit.declarations));
+
+            black_box(type_errors);
+            black_box(unit);
+        });
+    });
+
+    group.finish();
+}
+
+criterion_group!(benches, frontend_benchmarks, semantic_declaration_benchmarks, frontend_end_to_end_benchmarks);
 criterion_main!(benches);
