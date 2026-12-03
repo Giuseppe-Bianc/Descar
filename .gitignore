@@ -57,3 +57,4 @@ release/
 
 *.pyc
 dhat-heap.json
+flamegraph.svg
