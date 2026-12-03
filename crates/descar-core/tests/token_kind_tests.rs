@@ -985,7 +985,9 @@ fn test_invalid_scientific_notation() {
     assert_eq!(lex.next().unwrap(), Err(LexError::InvalidNumberSuffix));
     assert!(lex.next().is_none());
     let mut lex2 = TokenKind::lexer("1.2e3.4"); // Invalid exponent
-    assert!(lex2.next().unwrap().is_ok());
+    assert_eq!(lex2.next().unwrap(), Ok(Numeric(Scientific64(1.2, 3))));
+    assert_eq!(lex2.next().unwrap(), Ok(Numeric(Float64(0.4))));
+    assert!(lex2.next().is_none());
 }
 
 #[test]

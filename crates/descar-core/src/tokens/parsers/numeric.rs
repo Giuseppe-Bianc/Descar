@@ -27,7 +27,7 @@ pub fn parse_number(lex: &mut logos::Lexer<TokenKind>) -> Result<Number, LexErro
 
     let (numeric_part, suffix) = split_numeric_and_suffix(slice);
 
-    if suffix.is_none() && numeric_core_end(slice) < slice.len() {
+    if numeric_core_end(numeric_part) < numeric_part.len() {
         return Err(LexError::InvalidNumberSuffix);
     }
 
