@@ -17,11 +17,15 @@ DHAT_REPORT = ROOT / "dhat-heap.json"
 FLAMEGRAPH_REPORT = ROOT / "flamegraph.svg"
 
 
-def format_command(command: list[str]) -> str:
-    """Format the command for the current system shell."""
+def format_command(command: list[str], executable_name: str | None = None) -> str:
+    """Format a command for display without exposing the executable path."""
+    display_command = command.copy()
+    if executable_name is not None:
+        display_command[0] = executable_name
+
     if os.name == "nt":
-        return subprocess.list2cmdline(command)
-    return shlex.join(command)
+        return subprocess.list2cmdline(display_command)
+    return shlex.join(display_command)
 
 
 def fail(message: str, exit_code: int) -> int:
@@ -118,7 +122,7 @@ def main() -> int:
     ]
 
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Starting DHAT profiling...")
-    print("Command: " + format_command(heap_command))
+    print("Command: " + format_command(heap_command, "cargo"))
     print()
 
     try:
@@ -175,7 +179,7 @@ def main() -> int:
 
     print()
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Generating flamegraph...")
-    print("Command: " + format_command(flamegraph_command))
+    print("Command: " + format_command(flamegraph_command, "cargo"))
     print()
 
     try:
