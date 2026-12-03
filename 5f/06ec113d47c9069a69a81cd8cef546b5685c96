@@ -1,0 +1,16 @@
+crates/descar-core/tests/token_kind_tests.rs
+  h_361662506da91f 988-990
+crates/descar-core/src/tokens/parsers/numeric.rs
+  h_361662506da91f 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "5f06ec113d47c9069a69a81cd8cef546b5685c96",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
