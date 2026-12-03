@@ -1,0 +1,20 @@
+Cargo.toml
+  h_361662506da91f 31
+.gitignore
+  h_361662506da91f 59
+crates/descar/Cargo.toml
+  h_361662506da91f 12-14,22
+crates/descar/src/main.rs
+  h_361662506da91f 25-28,142-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "e167e2c6feb35da758b6d0e2f851080d019e63d5",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
