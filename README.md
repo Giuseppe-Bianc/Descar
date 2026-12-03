@@ -113,6 +113,10 @@ cargo fmt --all -- --check
 
 CI runs on Linux, macOS, and Windows for stable, beta, and nightly toolchains.
 
+## Profiling
+
+Run `python profile_descar.py` to profile `dr_files/large_toy_program.dr`. It writes `dhat-heap.json` and, when `cargo-flamegraph` is installed, `flamegraph.svg`. Set `INPUT_FILE` to choose another source file and `FREQUENCY` to change the sampling frequency in Hz (default: `9999`).
+
 ## Troubleshooting
 
 | Symptom | Possible cause | Action |
