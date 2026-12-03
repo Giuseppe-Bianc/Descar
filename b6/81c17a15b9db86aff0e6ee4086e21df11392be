@@ -1,0 +1,19 @@
+crates/descar/src/main.rs
+  s_18c4cf22690774::t_9d5924ba1fa3a9 14,58-59,61,63,65,67-69,74,77,84-85,94,102,111,114,118-120,140,150-172,174-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "b681c17a15b9db86aff0e6ee4086e21df11392be",
+  "prompts": {},
+  "sessions": {
+    "s_18c4cf22690774": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cee-6db6-7d52-a27f-235fc599e702",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
