@@ -56,3 +56,4 @@ dist/
 release/
 
 *.pyc
+dhat-heap.json

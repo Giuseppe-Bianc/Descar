@@ -9,6 +9,9 @@ readme = "../../README.md"
 keywords = ["rust", "compiler"]
 categories = ["compilers"]
 
+[features]
+dhat-heap = ["dep:dhat"]
+
 [dependencies]
 descar-cli = { path = "../descar-cli" }
 descar-core = { path = "../descar-core" }
@@ -16,6 +19,7 @@ clap = { workspace = true }
 console = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+dhat = { version = "0.3.3", optional = true }
 
 [lints]
 workspace = true

@@ -28,6 +28,7 @@ insta.opt-level = 3
 similar.opt-level = 3
 
 [profile.release]
+debug = 1
 lto = "fat"
 codegen-units = 1
 

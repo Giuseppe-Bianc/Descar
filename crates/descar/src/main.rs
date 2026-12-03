@@ -22,6 +22,10 @@ use tracing::{debug, error_span, info, trace, warn};
 
 use descar_core::file::{FileSizeInfo, SizeSystems};
 
+#[cfg(feature = "dhat-heap")]
+#[global_allocator]
+static ALLOC: dhat::Alloc = dhat::Alloc;
+
 /// Reports an I/O error using the CLI error formatting.
 ///
 /// The error category and underlying error value are printed to standard error.
@@ -135,6 +139,9 @@ fn warn_ignored_options(args: &CompileArgs) {
 }
 
 fn main() {
+    #[cfg(feature = "dhat-heap")]
+    let _profiler = dhat::Profiler::new_heap();
+
     let args = Args::parse();
 
     if let Some(Err(error)) = args.logging().map(logging::init) {
