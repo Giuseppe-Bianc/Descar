@@ -1,0 +1,24 @@
+README.md
+  s_5ce338dded762f::t_85ab48875a7b36 116-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "246d5b3dbfd568b4d31d744a089661ca04028a57",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_5ce338dded762f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6a76b2a5-0c36-43af-83d5-1c87ee05c191",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
