@@ -1,0 +1,32 @@
+crates/descar-core/src/syntax/parser.rs
+  h_361662506da91f 328,343,741
+crates/descar-core/src/syntax/ast/expr.rs
+  h_361662506da91f 3-4,89,180,186
+crates/descar-core/src/printers/ast_printer.rs
+  h_361662506da91f 79
+crates/descar-core/tests/parser_tests.rs
+  h_361662506da91f 3-4,85,88,91,103,106,109,138,244-245,257,273,275,277,313,315,467,645
+crates/descar-core/tests/ast_tests.rs
+  h_361662506da91f 299
+crates/descar-core/src/semantic/type_checker.rs
+  h_361662506da91f 271,299
+crates/descar-core/src/syntax/ast/parameter.rs
+  h_361662506da91f 3-4,11,23
+crates/descar-core/src/syntax/ast/stmt.rs
+  h_361662506da91f 3-4,37,141
+crates/descar-core/src/syntax/ast/literal_value.rs
+  h_361662506da91f 3-4,14,17
+crates/descar-core/benches/frontend.rs
+  h_361662506da91f 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "bf93c1cf78db93095f78a35ca94b4b9547750ff8",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
