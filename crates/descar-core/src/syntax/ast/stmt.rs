@@ -1,5 +1,7 @@
 // crates/descar-core/src/syntax/ast/stmt.rs
 
+use std::sync::Arc;
+
 use crate::{
     location::source_span::SourceSpan,
     syntax::ast::{else_branch::ElseBranch, expr::Expr, parameter::Parameter, type_syntax::TypeSyntax},
@@ -32,7 +34,7 @@ pub enum Stmt {
     /// Function declaration statement.
     Function {
         /// Function name.
-        name: String,
+        name: Arc<str>,
 
         /// Function parameter list.
         parameters: Vec<Parameter>,
@@ -136,7 +138,7 @@ pub enum Stmt {
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]
 pub struct VarBinding {
     /// Variable name.
-    pub name: String,
+    pub name: Arc<str>,
 
     /// Optional initializer expression.
     pub initializer: Option<Expr>,

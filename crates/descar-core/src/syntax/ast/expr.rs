@@ -1,5 +1,7 @@
 // crates/descar-core/src/syntax/ast/expr.rs
 
+use std::sync::Arc;
+
 use crate::location::source_span::SourceSpan;
 use crate::syntax::ast::assignment_op::AssignmentOp;
 use crate::syntax::ast::binary_op::BinaryOp;
@@ -84,7 +86,7 @@ pub enum Expr {
     /// Variable reference expression.
     Variable {
         /// Identifier name.
-        name: String,
+        name: Arc<str>,
 
         /// Source extent.
         span: SourceSpan,
@@ -175,13 +177,13 @@ impl Expr {
 
     /// Creates a string literal expression.
     #[must_use]
-    pub const fn new_string_literal(value: String, span: SourceSpan) -> Self {
+    pub const fn new_string_literal(value: Arc<str>, span: SourceSpan) -> Self {
         Self::Literal { value: LiteralValue::StringLit(value), span }
     }
 
     /// Creates a character literal expression.
     #[must_use]
-    pub const fn new_char_literal(value: String, span: SourceSpan) -> Self {
+    pub const fn new_char_literal(value: Arc<str>, span: SourceSpan) -> Self {
         Self::Literal { value: LiteralValue::CharLit(value), span }
     }
 }

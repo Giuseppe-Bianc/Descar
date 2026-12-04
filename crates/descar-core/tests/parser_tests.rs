@@ -1,5 +1,7 @@
 const WRAPPER_PREFIX: usize = "main { ".len();
 
+use std::sync::Arc;
+
 use descar_core::{
     error::{compile_error::CompileError, error_code::ErrorCode},
     lex::lexer::{Lexer, lexer_tokenize_with_errors},
@@ -80,13 +82,13 @@ fn parses_literal_and_variable_expression_statements() {
         matches!(&statements[2], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Literal { value: LiteralValue::NullPtr, .. }))
     );
     assert!(
-        matches!(&statements[3], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Literal { value: LiteralValue::StringLit(value), .. } if value == "hello"))
+        matches!(&statements[3], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Literal { value: LiteralValue::StringLit(value), .. } if *value == Arc::from("hello")))
     );
     assert!(
-        matches!(&statements[4], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Literal { value: LiteralValue::CharLit(value), .. } if value == "a"))
+        matches!(&statements[4], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Literal { value: LiteralValue::CharLit(value), .. } if *value == Arc::from("a")))
     );
     assert!(
-        matches!(&statements[5], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Variable { name, .. } if name == "value"))
+        matches!(&statements[5], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Variable { name, .. } if *name == Arc::from("value")))
     );
 }
 
@@ -98,13 +100,13 @@ fn parses_assignment_calls_and_array_access() {
     assert_eq!(statements.len(), 3);
 
     assert!(
-        matches!(&statements[0], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Assign { op: AssignmentOp::Assign, target, value, .. } if matches!(target.as_ref(), Expr::Variable { name, .. } if name == "items") && matches!(value.as_ref(), Expr::ArrayLiteral { elements, .. } if elements.len() == 3)))
+        matches!(&statements[0], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Assign { op: AssignmentOp::Assign, target, value, .. } if matches!(target.as_ref(), Expr::Variable { name, .. } if *name == Arc::from("items")) && matches!(value.as_ref(), Expr::ArrayLiteral { elements, .. } if elements.len() == 3)))
     );
     assert!(
-        matches!(&statements[1], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::ArrayAccess { array, index, .. } if matches!(array.as_ref(), Expr::Variable { name, .. } if name == "items") && matches!(index.as_ref(), Expr::Literal { value: LiteralValue::Numeric(_), .. })))
+        matches!(&statements[1], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::ArrayAccess { array, index, .. } if matches!(array.as_ref(), Expr::Variable { name, .. } if *name == Arc::from("items")) && matches!(index.as_ref(), Expr::Literal { value: LiteralValue::Numeric(_), .. })))
     );
     assert!(
-        matches!(&statements[2], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Call { callee, arguments, .. } if matches!(callee.as_ref(), Expr::Variable { name, .. } if name == "print") && arguments.len() == 1 && matches!(arguments[0], Expr::ArrayAccess { .. })))
+        matches!(&statements[2], Stmt::Expression { expr } if matches!(expr.as_ref(), Expr::Call { callee, arguments, .. } if matches!(callee.as_ref(), Expr::Variable { name, .. } if *name == Arc::from("print")) && arguments.len() == 1 && matches!(arguments[0], Expr::ArrayAccess { .. })))
     );
 }
 
@@ -133,7 +135,7 @@ fn parses_all_compound_assignment_operators() {
                         expr.as_ref(),
                         Expr::Assign { op, target, value, .. }
                             if *op == expected_op
-                                && matches!(target.as_ref(), Expr::Variable { name, .. } if name == "x")
+                                && matches!(target.as_ref(), Expr::Variable { name, .. } if *name == Arc::from("x"))
                                 && matches!(value.as_ref(), Expr::Literal { .. })
                     )
             ),
@@ -239,8 +241,8 @@ fn parses_variable_and_const_declarations_with_multiple_bindings() {
             assert!(*is_mutable);
             assert_eq!(*type_annotation, TypeSyntax::I32);
             assert_eq!(bindings.len(), 2);
-            assert_eq!(bindings[0].name, "first");
-            assert_eq!(bindings[1].name, "second");
+            assert_eq!(bindings[0].name, Arc::from("first"));
+            assert_eq!(bindings[1].name, Arc::from("second"));
             assert!(bindings[0].initializer.is_some());
             assert!(bindings[1].initializer.is_some());
         }
@@ -252,7 +254,7 @@ fn parses_variable_and_const_declarations_with_multiple_bindings() {
             assert!(!*is_mutable);
             assert_eq!(*type_annotation, TypeSyntax::I64);
             assert_eq!(bindings.len(), 1);
-            assert_eq!(bindings[0].name, "answer");
+            assert_eq!(bindings[0].name, Arc::from("answer"));
             assert!(bindings[0].initializer.is_some());
         }
         other => panic!("unexpected statement: {other:#?}"),
@@ -268,11 +270,11 @@ fn parses_functions_and_main_with_parameters_and_return_type() {
 
     match &statements[0] {
         Stmt::Function { name, parameters, return_type, body, .. } => {
-            assert_eq!(name, "add");
+            assert_eq!(name.as_ref(), "add");
             assert_eq!(parameters.len(), 2);
-            assert_eq!(parameters[0].name, "a");
+            assert_eq!(parameters[0].name, Arc::from("a"));
             assert_eq!(parameters[0].type_annotation, TypeSyntax::I32);
-            assert_eq!(parameters[1].name, "b");
+            assert_eq!(parameters[1].name, Arc::from("b"));
             assert_eq!(parameters[1].type_annotation, TypeSyntax::I32);
             assert_eq!(*return_type, TypeSyntax::I32);
             assert!(
@@ -308,9 +310,9 @@ fn parses_array_vector_custom_and_unicode_types() {
         matches!(&statements[1], Stmt::VarDeclaration { type_annotation: TypeSyntax::Vector { element_type }, .. } if matches!(element_type.as_ref(), TypeSyntax::String))
     );
     assert!(
-        matches!(&statements[2], Stmt::VarDeclaration { type_annotation: TypeSyntax::Custom { name }, .. } if name.as_ref() == "Record")
+        matches!(&statements[2], Stmt::VarDeclaration { type_annotation: TypeSyntax::Custom { name }, .. } if *name == Arc::from("Record"))
     );
-    assert!(matches!(&statements[3], Stmt::VarDeclaration { bindings, .. } if bindings[0].name == "變數"));
+    assert!(matches!(&statements[3], Stmt::VarDeclaration { bindings, .. } if bindings[0].name == Arc::from("變數")));
 }
 
 #[test]
@@ -462,7 +464,7 @@ fn parses_explicit_numeric_casts_and_preserves_precedence() {
         &statements[0],
         Stmt::Expression { expr }
             if matches!(expr.as_ref(), Expr::Cast { target_type: TypeSyntax::I32, expr: inner, .. }
-                if matches!(inner.as_ref(), Expr::Variable { name, .. } if name == "value"))
+                if matches!(inner.as_ref(), Expr::Variable { name, .. } if *name == Arc::from("value")))
     ));
     assert!(matches!(
         &statements[1],
@@ -640,7 +642,7 @@ fn recovers_from_missing_main_body_brace_without_marking_main_declared() {
 
     assert_has_error(&errors, ErrorCode::E1004);
     assert_eq!(unit.len(), 2);
-    assert!(matches!(&unit[0], Stmt::Function { name, .. } if name == "recovered"));
+    assert!(matches!(&unit[0], Stmt::Function { name, .. } if *name == Arc::from("recovered")));
     assert!(matches!(&unit[1], Stmt::MainFunction { .. }));
 }
 

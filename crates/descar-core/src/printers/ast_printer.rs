@@ -76,7 +76,7 @@ fn format_type(type_annotation: &TypeSyntax) -> String {
 fn format_type_size(expr: &Expr) -> String {
     match expr {
         Expr::Literal { value, .. } => format_literal(value),
-        Expr::Variable { name, .. } => name.clone(),
+        Expr::Variable { name, .. } => name.to_string(),
         Expr::Grouping { expr, .. } => format!("({})", format_type_size(expr)),
         Expr::Binary { left, op, right, .. } => {
             format!("{} {} {}", format_type_size(left), format_binary_op(op), format_type_size(right))

@@ -1,5 +1,7 @@
 // crates/descar-core/src/syntax/ast/literal_value.rs
 
+use std::sync::Arc;
+
 use crate::tokens::number::Number;
 
 /// Value of a literal expression.
@@ -9,10 +11,10 @@ pub enum LiteralValue {
     Numeric(Number),
 
     /// String literal value.
-    StringLit(String),
+    StringLit(Arc<str>),
 
     /// Character literal value.
-    CharLit(String),
+    CharLit(Arc<str>),
 
     /// Boolean literal value.
     Bool(bool),

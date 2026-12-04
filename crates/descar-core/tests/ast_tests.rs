@@ -296,7 +296,7 @@ fn parameter_new_preserves_name_type_and_span() {
     let expected_span = span(7, 11);
     let parameter = Parameter::new("count".into(), TypeSyntax::U32, expected_span.clone());
 
-    assert_eq!(parameter.name, "count");
+    assert_eq!(parameter.name, Arc::from("count"));
     assert_eq!(parameter.type_annotation, TypeSyntax::U32);
     assert_eq!(parameter.span, expected_span);
 }

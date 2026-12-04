@@ -268,7 +268,7 @@ impl TypeChecker {
                 );
             }
 
-            let name: Arc<str> = Arc::from(binding.name.as_str());
+            let name: Arc<str> = binding.name.clone();
 
             self.declare_symbol(
                 &name,
@@ -296,7 +296,7 @@ impl TypeChecker {
         let resolved_parameters = parameters
             .iter()
             .map(|parameter| ResolvedParameter {
-                name: parameter.name.clone().into(),
+                name: parameter.name.clone(),
                 ty: Self::resolve_type_syntax(&parameter.type_annotation),
                 defined_at: parameter.span.clone(),
             })

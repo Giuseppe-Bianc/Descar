@@ -64,7 +64,7 @@ fn variable_declaration(binding_count: usize, with_initializer: bool) -> Vec<Stm
 
     let bindings = (0..binding_count)
         .map(|index| VarBinding {
-            name: format!("variable_{index:05}"),
+            name: format!("variable_{index:05}").into(),
             initializer: with_initializer.then(|| Expr::new_number_literal(Number::I32(42), span.clone())),
             span: span.clone(),
         })

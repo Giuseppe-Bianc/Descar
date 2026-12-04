@@ -151,8 +151,6 @@ impl<'a> JsavParser<'a> {
             .first()
             .zip(declarations.last())
             .map_or_else(SourceSpan::default, |(first, last)| first.span().merge(last.span()));
-        declarations.shrink_to_fit();
-        self.errors.shrink_to_fit();
         (CompilationUnit::new(declarations, unit_span), self.errors)
     }
 
@@ -322,12 +320,12 @@ impl<'a> JsavParser<'a> {
             let type_ann = self.parse_type()?;
             let type_span = self.previous()?.span.clone();
             let param_span = name_span.merge(&type_span);
-            params.push(Parameter { name: name.to_string(), type_annotation: type_ann, span: param_span });
+            params.push(Parameter { name, type_annotation: type_ann, span: param_span });
             if !self.match_token(&TokenKind::Comma) {
                 break;
             }
         }
-        params.shrink_to_fit();
+
         self.expect(&TokenKind::CloseParen, "after parameter list");
 
         let return_type = if self.match_token(&TokenKind::Colon) {
@@ -342,7 +340,7 @@ impl<'a> JsavParser<'a> {
         let function_span = start_token.span.merge(end_span);
 
         Some(Stmt::Function {
-            name: name.to_string(),
+            name,
             parameters: params,
             return_type: return_type.unwrap_or(TypeSyntax::Void),
             body: Box::new(body),
@@ -515,7 +513,6 @@ impl<'a> JsavParser<'a> {
             self.expect(&TokenKind::CloseBracket, "after array size");
             dimensions.push(size_expr);
         }
-        dimensions.shrink_to_fit();
 
         // Apply dimensions in reverse order
         for size in dimensions.into_iter().rev() {
@@ -617,7 +614,7 @@ impl<'a> JsavParser<'a> {
             .zip(initializers.into_iter().map(Some).chain(std::iter::repeat(None)))
             .map(|((name, name_span), initializer)| {
                 let span = initializer.as_ref().map_or_else(|| name_span.clone(), |expr| name_span.merge(expr.span()));
-                VarBinding { name: name.to_string(), initializer, span }
+                VarBinding { name, initializer, span }
             })
             .collect();
 
@@ -728,8 +725,8 @@ impl<'a> JsavParser<'a> {
             TokenKind::Numeric(n) => Some(Expr::new_number_literal(n, token.span)),
             TokenKind::KeywordBool(b) => Some(Expr::new_bool_literal(b, token.span)),
             TokenKind::KeywordNullptr => Some(Expr::new_nullptr_literal(token.span)),
-            TokenKind::StringLiteral(s) => Some(Expr::new_string_literal(s.to_string(), token.span)),
-            TokenKind::CharLiteral(c) => Some(Expr::new_char_literal(c.to_string(), token.span)),
+            TokenKind::StringLiteral(s) => Some(Expr::new_string_literal(s, token.span)),
+            TokenKind::CharLiteral(c) => Some(Expr::new_char_literal(c, token.span)),
             // Unary operators
             TokenKind::Minus => Some(self.parse_unary(UnaryOp::Negate, &token)),
             TokenKind::Not => Some(self.parse_unary(UnaryOp::Not, &token)),
@@ -741,7 +738,7 @@ impl<'a> JsavParser<'a> {
             TokenKind::OpenParen => self.parse_grouping(&token),
             // Variables
             TokenKind::IdentifierAscii(name) | TokenKind::IdentifierUnicode(name) => {
-                Some(Expr::Variable { name: name.to_string(), span: token.span })
+                Some(Expr::Variable { name, span: token.span })
             }
             _ => {
                 self.syntax_error(
@@ -890,7 +887,6 @@ impl<'a> JsavParser<'a> {
         if !self.expect(cbr, "end of array literal") {
             return None;
         }
-        elements.shrink_to_fit();
         Some(Expr::ArrayLiteral { elements, span: self.merge_span(start_token) })
     }
 
@@ -982,7 +978,6 @@ impl<'a> JsavParser<'a> {
         if !self.expect(cpr, "end of function call arguments") {
             return None;
         }
-        arguments.shrink_to_fit();
 
         let span = callee.span().merge(&self.merge_span(start_token));
         Some(Expr::Call { callee: Box::new(callee), arguments, span })
