@@ -43,7 +43,7 @@ fn test_report_single_lexer_error_with_code_and_help() {
         code: Some(ErrorCode::E0001),
         message: Arc::from("unexpected token '@'"),
         span,
-        help: Some("remove the '@' symbol".to_string()),
+        help: Some(Arc::from("remove the '@' symbol")),
     };
 
     let report = reporter.report_errors(vec![error]);
@@ -86,7 +86,7 @@ fn test_report_type_error() {
         code: Some(ErrorCode::E2001),
         message: Arc::from("mismatched types: expected i32, found string"),
         span,
-        help: Some("use an integer literal instead".to_string()),
+        help: Some(Arc::from("use an integer literal instead")),
     };
 
     let report = reporter.report_errors(vec![error]);
@@ -130,7 +130,7 @@ fn test_report_multiline_span_underline() {
         code: Some(ErrorCode::E0005),
         message: Arc::from("unterminated comment block"),
         span,
-        help: Some("close the comment with '*/'".to_string()),
+        help: Some(Arc::from("close the comment with '*/'")),
     };
 
     let report = reporter.report_errors(vec![error]);
@@ -258,7 +258,7 @@ fn test_report_multiple_errors_sequential() {
         code: Some(ErrorCode::E2001),
         message: Arc::from("type mismatch"),
         span: make_span("test.dr", 2, 14, 2, 19),
-        help: Some("expected i32".to_string()),
+        help: Some(Arc::from("expected i32")),
     };
     let err3 = CompileError::IoError(io::Error::other("disk error"));
 

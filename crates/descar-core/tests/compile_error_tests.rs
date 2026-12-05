@@ -71,14 +71,14 @@ macro_rules! generate_display_test {
 generate_display_test!(test_lexer_error_display, LexerError, 1);
 generate_display_test!(test_parser_error_display, SyntaxError, 2);
 generate_display_test!(test_type_error_display, TypeError, 3);
-generate_display_test!(test_lexer_error_display_whit_help, LexerError, 1, Some("Check the syntax".to_string()));
+generate_display_test!(test_lexer_error_display_whit_help, LexerError, 1, Some(Arc::<str>::from("Check the syntax")));
 generate_display_test!(
     test_parser_error_display_whit_help,
     SyntaxError,
     2,
-    Some("Ensure all brackets are closed".to_string())
+    Some(Arc::<str>::from("Ensure all brackets are closed"))
 );
-generate_display_test!(test_type_error_display_whit_help, TypeError, 3, Some("Check variable types".to_string()));
+generate_display_test!(test_type_error_display_whit_help, TypeError, 3, Some(Arc::<str>::from("Check variable types")));
 
 macro_rules! generate_message_test {
     ($test_name:ident, $error_type:ident, $line:expr) => {
@@ -176,7 +176,7 @@ macro_rules! generate_set_help_test {
         #[test]
         fn $test_name() {
             make_error!(mut error, $error_type, $line, Some("Check the syntax".into()));
-            error.set_help(Some("Check the syntax2".to_string()));
+            error.set_help(Some(Arc::from("Check the syntax2")));
             assert_eq!(error.help(), Some("Check the syntax2"));
         }
     };
@@ -228,6 +228,6 @@ fn test_get_help_non_lexer_error() {
 fn test_set_help_non_lexer_error() {
     let io_error = std::io::Error::new(std::io::ErrorKind::NotFound, "File not found");
     let mut error: CompileError = io_error.into();
-    error.set_help(Some("This is a help message".to_string()));
+    error.set_help(Some(Arc::from("This is a help message")));
     assert_eq!(error.help(), None);
 }

@@ -56,7 +56,7 @@ impl<'a> JsavParser<'a> {
                     code: Some(ErrorCode::E1001),
                     message: "Maximum recursion depth exceeded".into(),
                     span: token.span.clone(),
-                    help: Some("Simplify the expression or break it into smaller parts".to_string()),
+                    help: Some(Arc::from("Simplify the expression or break it into smaller parts")),
                 });
             }
             true
@@ -383,7 +383,7 @@ impl<'a> JsavParser<'a> {
                         code: Some(ErrorCode::E1004),
                         message: "Invalid else branch".into(),
                         span: invalid_stmt.span().clone(),
-                        help: Some("The else branch must be a block or else-if".to_string()),
+                        help: Some(Arc::from("The else branch must be a block or else-if")),
                     });
                     ElseBranch::None
                 }
@@ -861,7 +861,7 @@ impl<'a> JsavParser<'a> {
             code: Some(ErrorCode::E1003),
             message: "Invalid left-hand side in assignment".into(),
             span: left.span().clone(),
-            help: Some(help_msg.to_string()),
+            help: Some(Arc::from(help_msg)),
         });
     }
 
@@ -1022,7 +1022,7 @@ impl<'a> JsavParser<'a> {
             code: error_code,
             message: Arc::from(format!("{}: {}", message_str, token.kind)),
             span: token.span.clone(),
-            help: help.map(std::string::ToString::to_string),
+            help: help.map(Arc::from),
         });
     }
 
@@ -1051,7 +1051,7 @@ impl<'a> JsavParser<'a> {
             let span = current_token.as_ref().map_or_default(|t| t.span.clone());
 
             let error_message = Arc::from(format!("Expected {expected} in {context}, found {found_str}."));
-            let help_message = format!("Try adding a {expected}");
+            let help_message = Arc::from(format!("Try adding a {expected}"));
             self.errors.push(CompileError::SyntaxError {
                 code: Some(ErrorCode::E1004),
                 message: error_message,

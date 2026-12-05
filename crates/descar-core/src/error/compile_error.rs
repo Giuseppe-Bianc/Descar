@@ -47,7 +47,7 @@ pub enum CompileError {
         /// The source span of the error.
         span: Span,
         /// Text that explains how to fix the error, if available.
-        help: Option<String>,
+        help: Option<Arc<str>>,
     },
 
     /// An error of the syntax analysis.
@@ -66,7 +66,7 @@ pub enum CompileError {
         /// The source span of the error.
         span: Span,
         /// Text that explains how to fix the error, if available.
-        help: Option<String>,
+        help: Option<Arc<str>>,
     },
 
     /// An error of the type checker or of the symbol table.
@@ -84,7 +84,7 @@ pub enum CompileError {
         /// The source span of the error.
         span: Span,
         /// Text that explains how to fix the error, if available.
-        help: Option<String>,
+        help: Option<Arc<str>>,
     },
     /*/// Error during intermediate representation (IR) generation.
     ///
@@ -97,7 +97,7 @@ pub enum CompileError {
         .code.map_or(String::new(), |c| format!("[{}] ", c.code())),
         .help.as_ref().map_or(String::new(), |h| format!("\nhelp: {h}"))
     )]
-    IrGeneratorError { code: Option<ErrorCode>, message: Arc<str>, span: SourceSpan, help: Option<String> },
+    IrGeneratorError { code: Option<ErrorCode>, message: Arc<str>, span: SourceSpan, help: Option<Arc<str>> },
 
     /// Error during assembly code generation.
     ///
@@ -229,7 +229,7 @@ impl CompileError {
     ///     code: None,
     ///     message: Arc::from("Type mismatch"),
     ///     span: SourceSpan::default(),
-    ///     help: Some("Try adding a type annotation".to_string()),
+    ///     help: Some(Arc::from("Try adding a type annotation")),
     /// };
     /// assert_eq!(err.help(), Some("Try adding a type annotation"));
     /// ```
@@ -329,10 +329,10 @@ impl CompileError {
     ///     span: SourceSpan::default(),
     ///     help: None,
     /// };
-    /// err.set_help(Some("Try adding a type annotation".to_string()));
+    /// err.set_help(Some(Arc::from("Try adding a type annotation")));
     /// assert_eq!(err.help(), Some("Try adding a type annotation"));
     /// ```
-    pub fn set_help(&mut self, new_help: Option<String>) {
+    pub fn set_help(&mut self, new_help: Option<Arc<str>>) {
         match self {
             Self::LexerError { help, .. } | Self::SyntaxError { help, .. } | Self::TypeError { help, .. } => {
                 *help = new_help;

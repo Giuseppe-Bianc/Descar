@@ -30,7 +30,7 @@ fn snapshots_error_categories_and_codes() {
             code: Some(ErrorCode::E0001),
             message: Arc::from("unexpected character '@'"),
             span: make_span("sample.dr", 1, 9, 1, 10),
-            help: Some("replace with a valid literal or identifier".to_string()),
+            help: Some(Arc::from("replace with a valid literal or identifier")),
         },
         CompileError::SyntaxError {
             code: Some(ErrorCode::E1004),
@@ -42,7 +42,7 @@ fn snapshots_error_categories_and_codes() {
             code: Some(ErrorCode::E2001),
             message: Arc::from("type mismatch: expected i32, found string"),
             span: make_span("sample.dr", 3, 18, 3, 23),
-            help: Some("consider parsing the string as integer".to_string()),
+            help: Some(Arc::from("consider parsing the string as integer")),
         },
         CompileError::IoError(io::Error::new(io::ErrorKind::PermissionDenied, "access denied to imported file")),
     ];
@@ -65,7 +65,7 @@ fn snapshots_multiline_and_boundary_formatting() {
             code: Some(ErrorCode::E1002),
             message: Arc::from("struct definition incomplete or invalid"),
             span: make_span("sample.dr", 1, 1, 4, 2),
-            help: Some("check opening and closing braces".to_string()),
+            help: Some(Arc::from("check opening and closing braces")),
         },
         // Single character span
         CompileError::LexerError {
@@ -79,7 +79,7 @@ fn snapshots_multiline_and_boundary_formatting() {
             code: Some(ErrorCode::E1013),
             message: Arc::from("missing semicolon"),
             span: make_span("sample.dr", 3, 14, 3, 14),
-            help: Some("insert ';' here".to_string()),
+            help: Some(Arc::from("insert ';' here")),
         },
     ];
 

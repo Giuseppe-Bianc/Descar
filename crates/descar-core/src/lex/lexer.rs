@@ -134,32 +134,32 @@ impl<'a> Lexer<'a> {
             LexError::UnterminatedString => (
                 ErrorCode::E0005,
                 format!("Unterminated string literal: \"{slice}\""),
-                Some(String::from("Add a closing double quote.")),
+                Some(Arc::from("Add a closing double quote.")),
             ),
             LexError::UnterminatedChar => (
                 ErrorCode::E0006,
                 format!("Unterminated character literal: \"{slice}\""),
-                Some(String::from("Add a closing single quote.")),
+                Some(Arc::from("Add a closing single quote.")),
             ),
             LexError::InvalidEscapeSequence => (
                 ErrorCode::E0007,
                 format!("Invalid escape sequence: \"{slice}\""),
-                Some(String::from("Use a supported escape sequence.")),
+                Some(Arc::from("Use a supported escape sequence.")),
             ),
             LexError::UnterminatedComment => (
                 ErrorCode::E0008,
                 format!("Unterminated multi-line comment: \"{slice}\""),
-                Some(String::from("Add a closing */ to the comment.")),
+                Some(Arc::from("Add a closing */ to the comment.")),
             ),
             LexError::InvalidNumberSuffix => (
                 ErrorCode::E0009,
                 format!("Invalid number suffix: \"{slice}\""),
-                Some(String::from("Use a supported numeric suffix.")),
+                Some(Arc::from("Use a supported numeric suffix.")),
             ),
             LexError::NumberOverflow => (
                 ErrorCode::E0010,
                 format!("Number literal overflow: \"{slice}\""),
-                Some(String::from("Use a smaller value or a compatible type.")),
+                Some(Arc::from("Use a smaller value or a compatible type.")),
             ),
         };
 

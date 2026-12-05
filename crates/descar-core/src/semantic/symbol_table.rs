@@ -334,8 +334,8 @@ impl SymbolTable {
 
         if let Some(existing) = current_scope.symbols.get(name) {
             let help = match existing {
-                Symbol::Variable(v) => Some(format!("Previous declaration at {}", v.defined_at)),
-                Symbol::Function(f) => Some(format!("Previous declaration at {}", f.defined_at)),
+                Symbol::Variable(v) => Some(Arc::from(format!("Previous declaration at {}", v.defined_at))),
+                Symbol::Function(f) => Some(Arc::from(format!("Previous declaration at {}", f.defined_at))),
                 Symbol::TypeAlias(_) => None,
             };
 
