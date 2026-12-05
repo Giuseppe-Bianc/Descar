@@ -1,0 +1,25 @@
+crates/descar-core/src/error/compile_error.rs
+  h_361662506da91f 198
+  s_f20d0120b51797::t_42d092a88a56ac 296,299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "ce73c4f0e4e67adca43f9c02e101295e031fb806",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f20d0120b51797": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15ec0dca-8227-49d0-8662-4c6b3698fb80",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
