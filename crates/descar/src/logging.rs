@@ -61,10 +61,11 @@ pub fn init(args: &LoggingArgs) -> Result<(), Box<dyn Error + Send + Sync>> {
     let with_location = level == LevelFilter::TRACE;
 
     tracing_subscriber::fmt()
+        .compact()
         .with_max_level(level)
         .with_writer(io::stderr)
         .with_ansi(console::colors_enabled_stderr())
-        .with_target(true)
+        .with_target(false)
         .with_file(with_location)
         .with_line_number(with_location)
         .without_time()

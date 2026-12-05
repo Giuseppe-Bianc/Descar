@@ -155,8 +155,8 @@ fn main() -> ExitCode {
                 Ok(())
             }
             Some(Command::Compile(args)) => {
-                let _command = error_span!("compile", file = ?args.input).entered();
-                debug!(optimize = ?args.optimize, emit_ir = args.emit_ir, diagnostics = args.diagnostics, output = ?args.output, "command started");
+                let _command = error_span!("compile").entered();
+                debug!(optimize = ?args.optimize, emit_ir = args.emit_ir, diagnostics = args.diagnostics, output = ?args.output, file = ?args.input, "command started");
                 warn_ignored_options(&args);
                 let compilation_start = Instant::now();
                 let _compilation_unit = analyze(args.input.as_path())?;
@@ -164,8 +164,8 @@ fn main() -> ExitCode {
                 Ok(())
             }
             Some(Command::Check(args)) => {
-                let _command = error_span!("check", file = ?args.input).entered();
-                debug!("command started");
+                let _command = error_span!("check").entered();
+                debug!(file = ?args.input, "command started");
                 let check_start = Instant::now();
                 let _compilation_unit = analyze(args.input.as_path())?;
                 info!(elapsed = ?check_start.elapsed(), "check succeeded");
