@@ -4,7 +4,7 @@ use descar_core::location::source_location::SourceLocation;
 use descar_core::location::source_span::SourceSpan as Span;
 
 const fn location(line: usize, column: usize, offset: usize) -> SourceLocation {
-    SourceLocation::new(line, column, offset, 0, usize::MAX, usize::MAX)
+    SourceLocation::new(line, column, offset, 0, usize::MAX)
 }
 
 #[test]

@@ -12,8 +12,8 @@ fn make_span(file: &str, start_line: usize, start_col: usize, end_line: usize, e
     let end_offset = usize::from(!(start_line == end_line && start_col == end_col));
     SourceSpan::new(
         Arc::from(file),
-        SourceLocation::new(start_line, start_col, 0, 0, usize::MAX, usize::MAX),
-        SourceLocation::new(end_line, end_col, end_offset, end_offset, usize::MAX, usize::MAX),
+        SourceLocation::new(start_line, start_col, 0, 0, usize::MAX),
+        SourceLocation::new(end_line, end_col, end_offset, end_offset, usize::MAX),
     )
 }
 

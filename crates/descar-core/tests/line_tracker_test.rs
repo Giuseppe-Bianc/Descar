@@ -10,7 +10,6 @@ fn location_for_zero_offset() {
     assert_eq!(location.column(), 1);
     assert_eq!(location.offset(), 0);
     assert_eq!(location.index(), 0);
-    assert_eq!(location.utf8_offset(), 0);
     assert_eq!(location.code_point_offset(), 0);
 }
 
@@ -24,7 +23,7 @@ fn location_for_eof_after_single_character() {
     assert_eq!(location.column(), 2);
     assert_eq!(location.offset(), 1);
     assert_eq!(location.index(), 1);
-    assert_eq!(location.utf8_offset(), 1);
+
     assert_eq!(location.code_point_offset(), 1);
 }
 
@@ -38,7 +37,7 @@ fn location_for_eof_after_trailing_newline() {
     assert_eq!(location.column(), 1);
     assert_eq!(location.offset(), 4);
     assert_eq!(location.index(), 4);
-    assert_eq!(location.utf8_offset(), 4);
+
     assert_eq!(location.code_point_offset(), 4);
 }
 
@@ -82,7 +81,7 @@ fn location_for_empty_source_only_has_eof_position() {
     assert_eq!(location.column(), 1);
     assert_eq!(location.offset(), 0);
     assert_eq!(location.index(), 0);
-    assert_eq!(location.utf8_offset(), 0);
+
     assert_eq!(location.code_point_offset(), 0);
 }
 
@@ -138,7 +137,7 @@ fn location_for_bmp_multibyte_character() {
     assert_eq!(location.column(), 2);
     assert_eq!(location.offset(), 2);
     assert_eq!(location.index(), 1);
-    assert_eq!(location.utf8_offset(), 2);
+
     assert_eq!(location.code_point_offset(), 1);
 }
 
@@ -153,7 +152,7 @@ fn location_for_three_byte_bmp_character() {
     assert_eq!(location.column(), 2);
     assert_eq!(location.offset(), 3);
     assert_eq!(location.index(), 1);
-    assert_eq!(location.utf8_offset(), 3);
+
     assert_eq!(location.code_point_offset(), 1);
 }
 
@@ -169,7 +168,7 @@ fn location_for_supplementary_character() {
     assert_eq!(location.column(), 2);
     assert_eq!(location.offset(), 4);
     assert_eq!(location.index(), 2);
-    assert_eq!(location.utf8_offset(), 4);
+
     assert_eq!(location.code_point_offset(), 1);
 }
 
@@ -196,7 +195,6 @@ fn location_for_mixed_bmp_and_supplementary_characters() {
     assert_eq!(location.index(), 4);
 
     assert_eq!(location.offset(), 7);
-    assert_eq!(location.utf8_offset(), 7);
     assert_eq!(location.code_point_offset(), 3);
 }
 
@@ -239,7 +237,7 @@ fn location_for_many_supplementary_characters() {
     assert_eq!(location.column(), 4);
     assert_eq!(location.offset(), 12);
     assert_eq!(location.index(), 6);
-    assert_eq!(location.utf8_offset(), 12);
+
     assert_eq!(location.code_point_offset(), 3);
 }
 
@@ -255,7 +253,7 @@ fn location_for_unicode_line_separator_with_unicode_content() {
     assert_eq!(location.column(), 1);
     assert_eq!(location.offset(), offset);
     assert_eq!(location.index(), 2);
-    assert_eq!(location.utf8_offset(), offset);
+
     assert_eq!(location.code_point_offset(), 2);
 }
 
@@ -313,7 +311,7 @@ fn location_for_all_valid_boundaries_of_unicode_source() {
         assert_eq!(location.line(), line);
         assert_eq!(location.column(), column);
         assert_eq!(location.index(), index);
-        assert_eq!(location.utf8_offset(), offset);
+
         assert_eq!(location.code_point_offset(), code_point_offset);
     }
 }
@@ -353,13 +351,13 @@ fn span_for_with_unicode_source_returns_complete_locations() {
     assert_eq!(start.column(), 2);
     assert_eq!(start.offset(), 1);
     assert_eq!(start.index(), 1);
-    assert_eq!(start.utf8_offset(), 1);
+
     assert_eq!(start.code_point_offset(), 1);
 
     assert_eq!(end.column(), 3);
     assert_eq!(end.offset(), 5);
     assert_eq!(end.index(), 3);
-    assert_eq!(end.utf8_offset(), 5);
+
     assert_eq!(end.code_point_offset(), 2);
 }
 
@@ -429,7 +427,7 @@ fn location_for_next_line_character() {
     assert_eq!(location.column(), 1);
     assert_eq!(location.offset(), offset);
     assert_eq!(location.index(), 2);
-    assert_eq!(location.utf8_offset(), offset);
+
     assert_eq!(location.code_point_offset(), 2);
 }
 
@@ -506,7 +504,6 @@ fn location_for_tabulated_prefix_offsets_across_crlf_and_unicode() {
         assert_eq!(location.index(), utf16_offset, "UTF-16 offset at byte offset {offset}");
         assert_eq!(location.code_point_offset(), code_point_offset);
         assert_eq!(location.offset(), offset);
-        assert_eq!(location.utf8_offset(), offset);
     }
 
     assert_eq!(tracker.get_line(1), Some("Aé😀"));

@@ -151,8 +151,8 @@ macro_rules! generate_set_span_test {
 
             let new_span = SourceSpan::new(
                 Arc::from("test_file"),
-                SourceLocation::new($new_line, 1, 2, 0, usize::MAX, usize::MAX),
-                SourceLocation::new($new_line, 2, 3, 0, usize::MAX, usize::MAX),
+                SourceLocation::new($new_line, 1, 2, 0, usize::MAX),
+                SourceLocation::new($new_line, 2, 3, 0, usize::MAX),
             );
             error.set_span(new_span);
 

@@ -4,12 +4,11 @@ use insta::assert_snapshot;
 
 fn render_location(label: &str, location: SourceLocation) -> String {
     format!(
-        "{label}={{ line: {}, column: {}, offset: {}, index: {}, utf8_offset: {}, code_point_offset: {} }}",
+        "{label}={{ line: {}, column: {}, offset: {}, index: {}, code_point_offset: {} }}",
         location.line(),
         location.column(),
         location.offset(),
         location.index(),
-        location.utf8_offset(),
         location.code_point_offset()
     )
 }

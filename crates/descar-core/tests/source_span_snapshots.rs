@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 const fn location(line: usize, column: usize, offset: usize) -> SourceLocation {
-    SourceLocation::new(line, column, offset, 0, usize::MAX, usize::MAX)
+    SourceLocation::new(line, column, offset, 0, usize::MAX)
 }
 
 /*#[test]

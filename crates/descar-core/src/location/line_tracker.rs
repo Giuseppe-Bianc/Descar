@@ -186,7 +186,7 @@ impl<I: Offset> Index<I> {
             Blocks::Ascii(ranks) => {
                 let line = self.line_index(offset, ranks[block].get(), ranks.get(block + 1).map(|r| r.get()));
                 let column = offset - self.line_starts[line].get() + 1;
-                SourceLocation::new(line + 1, column, offset, offset, offset, offset)
+                SourceLocation::new(line + 1, column, offset, offset, offset)
             }
             Blocks::Unicode(blocks) => {
                 let entry = &blocks[block];
@@ -202,7 +202,7 @@ impl<I: Offset> Index<I> {
                 let start_code_points =
                     first.chars.get() + (first.leads & ((1_u64 << (start % BLOCK)) - 1)).count_ones() as usize;
 
-                SourceLocation::new(line + 1, code_points - start_code_points + 1, offset, utf16, offset, code_points)
+                SourceLocation::new(line + 1, code_points - start_code_points + 1, offset, utf16, code_points)
             }
         }
     }
@@ -318,7 +318,6 @@ impl LineTracker {
     /// - `column`: 1-based Unicode code-point column;
     /// - `offset`: UTF-8 byte offset;
     /// - `index`: UTF-16 code-unit offset;
-    /// - `utf8_offset`: UTF-8 byte offset;
     /// - `code_point_offset`: absolute Unicode code-point offset.
     ///
     /// The offset can be equal to the length of the source text. This offset is the

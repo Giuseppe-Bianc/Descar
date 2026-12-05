@@ -21,11 +21,7 @@ use descar_core::{
 use insta::assert_snapshot;
 
 fn span() -> SourceSpan {
-    SourceSpan::new(
-        Arc::from("test.lang"),
-        SourceLocation::new(1, 1, 0, 0, 0, 0),
-        SourceLocation::new(1, 1, 1, 1, 1, 1),
-    )
+    SourceSpan::new(Arc::from("test.lang"), SourceLocation::new(1, 1, 0, 0, 0), SourceLocation::new(1, 1, 1, 1, 1))
 }
 
 fn variable(name: &str) -> Expr {

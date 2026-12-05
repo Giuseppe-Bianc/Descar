@@ -17,10 +17,10 @@ Char
 String
 Bool
 Custom { name: "UserType" }
-Array { element_type: U32, size: Literal { value: Numeric(Integer(8)), span: SourceSpan { file_path: "", start: SourceLocation { line: 0, column: 0, offset: 0, index: 0, utf8_offset: 0, code_point_offset: 0 }, end: SourceLocation { line: 0, column: 0, offset: 0, index: 0, utf8_offset: 0, code_point_offset: 0 } } } }
+Array { element_type: U32, size: Literal { value: Numeric(Integer(8)), span: SourceSpan { file_path: "", start: SourceLocation { line: 0, column: 0, offset: 0, index: 0, code_point_offset: 0 }, end: SourceLocation { line: 0, column: 0, offset: 0, index: 0, code_point_offset: 0 } } } }
 Vector { element_type: String }
 Void
 branches:
 None
-Block(Break { span: SourceSpan { file_path: "", start: SourceLocation { line: 0, column: 0, offset: 0, index: 0, utf8_offset: 0, code_point_offset: 0 }, end: SourceLocation { line: 0, column: 0, offset: 0, index: 0, utf8_offset: 0, code_point_offset: 0 } } })
-ElseIf(Continue { span: SourceSpan { file_path: "", start: SourceLocation { line: 0, column: 0, offset: 0, index: 0, utf8_offset: 0, code_point_offset: 0 }, end: SourceLocation { line: 0, column: 0, offset: 0, index: 0, utf8_offset: 0, code_point_offset: 0 } } })
+Block(Break { span: SourceSpan { file_path: "", start: SourceLocation { line: 0, column: 0, offset: 0, index: 0, code_point_offset: 0 }, end: SourceLocation { line: 0, column: 0, offset: 0, index: 0, code_point_offset: 0 } } })
+ElseIf(Continue { span: SourceSpan { file_path: "", start: SourceLocation { line: 0, column: 0, offset: 0, index: 0, code_point_offset: 0 }, end: SourceLocation { line: 0, column: 0, offset: 0, index: 0, code_point_offset: 0 } } })

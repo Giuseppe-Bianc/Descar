@@ -8,8 +8,8 @@ use descar_core::{
 };
 
 fn span(start_offset: usize, end_offset: usize) -> SourceSpan {
-    let start = SourceLocation::new(1, start_offset + 1, start_offset, start_offset, start_offset, start_offset);
-    let end = SourceLocation::new(1, end_offset + 1, end_offset, end_offset, end_offset, end_offset);
+    let start = SourceLocation::new(1, start_offset + 1, start_offset, start_offset, start_offset);
+    let end = SourceLocation::new(1, end_offset + 1, end_offset, end_offset, end_offset);
 
     SourceSpan::new(Arc::from("test.vn"), start, end)
 }

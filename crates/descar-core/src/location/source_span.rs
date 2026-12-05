@@ -246,8 +246,8 @@ mod tests {
     fn span(file: &str, start: usize, end: usize) -> SourceSpan {
         SourceSpan::new(
             Arc::from(file),
-            SourceLocation::new(1, start + 1, start, start, start, start),
-            SourceLocation::new(1, end + 1, end, end, end, end),
+            SourceLocation::new(1, start + 1, start, start, start),
+            SourceLocation::new(1, end + 1, end, end, end),
         )
     }
 

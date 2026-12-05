@@ -12,8 +12,8 @@ use std::sync::Arc;
 fn make_span(file: &str, start_line: usize, start_col: usize, end_line: usize, end_col: usize) -> SourceSpan {
     SourceSpan::new(
         Arc::from(file),
-        SourceLocation::new(start_line, start_col, 0, 0, usize::MAX, usize::MAX),
-        SourceLocation::new(end_line, end_col, 0, 0, usize::MAX, usize::MAX),
+        SourceLocation::new(start_line, start_col, 0, 0, usize::MAX),
+        SourceLocation::new(end_line, end_col, 0, 0, usize::MAX),
     )
 }
 

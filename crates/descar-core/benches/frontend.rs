@@ -55,7 +55,7 @@ fn frontend_benchmarks(c: &mut Criterion) {
 }
 
 fn benchmark_span() -> SourceSpan {
-    let location = SourceLocation::new(1, 1, 0, 0, 0, 0);
+    let location = SourceLocation::new(1, 1, 0, 0, 0);
     SourceSpan::new(Arc::from("semantic_declarations_benchmark.dr"), location, location)
 }
 

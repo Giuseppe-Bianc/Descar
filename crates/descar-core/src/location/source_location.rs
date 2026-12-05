@@ -8,7 +8,7 @@ pub const UNKNOWN: usize = usize::MAX;
 /// The type is immutable. It has the same role as a Java `record`.
 ///
 /// The derived comparison operators compare the fields in this order: `line`, `column`,
-/// `offset`, `index`, `utf8_offset`, and `code_point_offset`. The comparison does not
+/// `offset`, `index`, and `code_point_offset`. The comparison does not
 /// use only `offset`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Default, Hash)]
 pub struct SourceLocation {
@@ -16,7 +16,6 @@ pub struct SourceLocation {
     column: usize,
     offset: usize,
     index: usize,
-    utf8_offset: usize,
     code_point_offset: usize,
 }
 
@@ -31,13 +30,10 @@ impl SourceLocation {
     /// * `column` - The column number, starting at 1.
     /// * `offset` - The byte offset, starting at 0.
     /// * `index` - The character index, starting at 0.
-    /// * `utf8_offset` - The UTF-8 offset, or [`UNKNOWN`] if it is not computed.
     /// * `code_point_offset` - The code point offset, or [`UNKNOWN`] if it is not computed.
     #[must_use]
-    pub const fn new(
-        line: usize, column: usize, offset: usize, index: usize, utf8_offset: usize, code_point_offset: usize,
-    ) -> Self {
-        Self { line, column, offset, index, utf8_offset, code_point_offset }
+    pub const fn new(line: usize, column: usize, offset: usize, index: usize, code_point_offset: usize) -> Self {
+        Self { line, column, offset, index, code_point_offset }
     }
 
     /// Returns the line number, starting at 1.
@@ -65,12 +61,6 @@ impl SourceLocation {
     #[must_use]
     pub const fn index(&self) -> usize {
         self.index
-    }
-
-    /// Returns the UTF-8 offset, or [`UNKNOWN`] if it is not computed.
-    #[must_use]
-    pub const fn utf8_offset(&self) -> usize {
-        self.utf8_offset
     }
 
     /// Returns the code point offset, or [`UNKNOWN`] if it is not computed.

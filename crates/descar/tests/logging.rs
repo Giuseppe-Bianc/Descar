@@ -195,7 +195,7 @@ fn log_events_carry_command_context() {
     let output = run(&["compile", &fixture("simple_test.dr"), "-vv"]);
     let err = stderr(&output);
 
-    assert!(err.contains("compile{"), "events must carry the command span, stderr was: {err}");
+    assert!(err.lines().all(|line| line.contains("compile:")), "events must carry the command span, stderr was: {err}");
     assert!(err.contains("simple_test.dr"), "stderr was: {err}");
 }
 

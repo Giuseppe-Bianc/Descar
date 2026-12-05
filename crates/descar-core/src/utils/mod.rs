@@ -108,8 +108,8 @@ pub fn strip_ansi_codes(s: &str) -> String {
 pub fn create_span(file_path: &str, start_line: usize, start_col: usize, end_line: usize, end_col: usize) -> Span {
     Span::new(
         Arc::from(file_path),
-        SourceLocation::new(start_line, start_col, 0, 0, UNKNOWN, UNKNOWN),
-        SourceLocation::new(end_line, end_col, 1, 1, UNKNOWN, UNKNOWN),
+        SourceLocation::new(start_line, start_col, 0, 0, UNKNOWN),
+        SourceLocation::new(end_line, end_col, 1, 1, UNKNOWN),
     )
 }
 
