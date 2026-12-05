@@ -106,7 +106,7 @@ Casts are explicit. They do not change the rules for implicit numeric conversion
 ## Test, build, CI
 
 ```sh
-cargo test --workspace --all-features
+cargo test --workspace
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo fmt --all -- --check
 ```

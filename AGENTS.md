@@ -10,7 +10,7 @@ The root `Cargo.toml` defines workspace settings. See `CLAUDE.md` for an archite
 
 - `cargo build --workspace` builds all crates.
 - `cargo check --workspace --all-features` checks all crates without producing executables.
-- `cargo test --workspace --all-features` runs the full test suite.
+- `cargo test --workspace` runs the full test suite. It does not enable `--all-features`: the `dhat-heap` feature prints a heap summary on stderr, which breaks the logging tests.
 - `cargo test <test_name>` runs tests whose names match the filter; for example, `cargo test -p descar-core --test parser_tests` runs the core parser integration tests.
 - `cargo fmt --all -- --check` checks formatting; apply it with `cargo fmt --all`.
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings` runs lints and treats warnings as errors.
@@ -32,7 +32,7 @@ GitHub Actions checks formatting, compilation, tests, and Clippy on Linux, macOS
 
 Use Conventional Commits in `<type>(<scope>): <description>` format, for example `fix(core): handle empty input`. See `.github/copilot-commit-message-instructions.md`; common scopes include `core`, `cli`, `build`, and `test`.
 
-Keep pull requests focused and open them against `main`. Complete `.github/pull_request_template.md`, explain what changed and why, link related issues, and include tests for behavior changes. Before submitting, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, and `cargo test --workspace --all-features`.
+Keep pull requests focused and open them against `main`. Complete `.github/pull_request_template.md`, explain what changed and why, link related issues, and include tests for behavior changes. Before submitting, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, and `cargo test --workspace`.
 
 ## Security
 

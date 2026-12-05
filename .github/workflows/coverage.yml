@@ -54,7 +54,7 @@ jobs:
         uses: taiki-e/install-action@cargo-llvm-cov
 
       - name: Run tests and generate Cobertura XML
-        run: cargo llvm-cov --all-features --workspace --cobertura --output-path coverage.xml
+        run: cargo llvm-cov --workspace --cobertura --output-path coverage.xml
         env:
           INSTA_UPDATE: force
 

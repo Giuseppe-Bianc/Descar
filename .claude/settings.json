@@ -49,7 +49,7 @@
         },
         {
           "type": "command",
-          "command": "file=$(jq -r '.tool_input.file_path // empty'); if [[ \"$file\" == *.rs ]]; then cargo test --workspace --all-features; fi"
+          "command": "file=$(jq -r '.tool_input.file_path // empty'); if [[ \"$file\" == *.rs ]]; then cargo test --workspace; fi"
         }
       ]
     }

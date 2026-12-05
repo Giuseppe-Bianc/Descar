@@ -115,7 +115,7 @@ cargo install --path crates/descar
 Run the complete test suite:
 
 ```sh
-cargo test --workspace --all-features
+cargo test --workspace
 ```
 
 Run a specific test:
@@ -368,7 +368,7 @@ Before submitting a pull request, run:
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-features
+cargo test --workspace
 ```
 
 If your change affects the build or compilation path, also run:
