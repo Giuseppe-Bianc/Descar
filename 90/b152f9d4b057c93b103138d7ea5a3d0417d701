@@ -1,0 +1,44 @@
+.claude/settings.json
+  s_6b929a0bd1ae18::t_299f5b8d01193c 52
+AGENTS.md
+  s_59ac6cec6e333f::t_0948cebbe740e3 13,35
+README.md
+  s_5ce338dded762f::t_6b88ba92c18067 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "90b152f9d4b057c93b103138d7ea5a3d0417d701",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_59ac6cec6e333f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21e2a-e562-7c52-8eba-52ec6baf6ae0",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    },
+    "s_5ce338dded762f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6a76b2a5-0c36-43af-83d5-1c87ee05c191",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    },
+    "s_6b929a0bd1ae18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1923643-ba9a-44c9-a5e2-067fe759e0e4",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
