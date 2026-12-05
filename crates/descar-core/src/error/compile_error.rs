@@ -195,7 +195,7 @@ impl CompileError {
     /// use descar_core::error::compile_error::CompileError;
     /// use descar_core::location::source_location::SourceLocation;
     /// use descar_core::location::source_span::SourceSpan;
-    /// let span = SourceSpan::new(Arc::from("file"), SourceLocation::new(1,1,1,1,1,1), SourceLocation::new(1,1,1,1,1,1));
+    /// let span = SourceSpan::new(Arc::from("file"), SourceLocation::new(1,1,1,1,1), SourceLocation::new(1,1,1,1,1));
     /// let err = CompileError::SyntaxError {
     ///     code: None,
     ///     message: Arc::from("Unexpected token"),
@@ -293,10 +293,10 @@ impl CompileError {
     /// let mut err = CompileError::SyntaxError {
     ///     code: None,
     ///     message: Arc::from(""),
-    ///     span: SourceSpan::new(Arc::from("file"), SourceLocation::new(1,1,1,1,1,1), SourceLocation::new(1,1,1,1,1,1)),
+    ///     span: SourceSpan::new(Arc::from("file"), SourceLocation::new(1,1,1,1,1), SourceLocation::new(1,1,1,1,1)),
     ///     help: None,
     /// };
-    /// let new_span = SourceSpan::new(Arc::from("file"), SourceLocation::new(1,2,1,1,1,1), SourceLocation::new(1,2,1,1,1,1));
+    /// let new_span = SourceSpan::new(Arc::from("file"), SourceLocation::new(1,2,1,1,1), SourceLocation::new(1,2,1,1,1));
     /// err.set_span(new_span.clone());
     /// assert_eq!(err.span(), Some(&new_span));
     /// ```

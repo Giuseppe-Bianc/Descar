@@ -15,7 +15,6 @@ expression: errors
                 column: 5,
                 offset: 23,
                 index: 23,
-                utf8_offset: 23,
                 code_point_offset: 23,
             },
             end: SourceLocation {
@@ -23,7 +22,6 @@ expression: errors
                 column: 6,
                 offset: 24,
                 index: 24,
-                utf8_offset: 24,
                 code_point_offset: 24,
             },
         },

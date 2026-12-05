@@ -15,7 +15,6 @@ expression: errors
                 column: 13,
                 offset: 12,
                 index: 12,
-                utf8_offset: 12,
                 code_point_offset: 12,
             },
             end: SourceLocation {
@@ -23,7 +22,6 @@ expression: errors
                 column: 14,
                 offset: 13,
                 index: 13,
-                utf8_offset: 13,
                 code_point_offset: 13,
             },
         },
@@ -43,7 +41,6 @@ expression: errors
                 column: 13,
                 offset: 12,
                 index: 12,
-                utf8_offset: 12,
                 code_point_offset: 12,
             },
             end: SourceLocation {
@@ -51,7 +48,6 @@ expression: errors
                 column: 14,
                 offset: 13,
                 index: 13,
-                utf8_offset: 13,
                 code_point_offset: 13,
             },
         },
@@ -71,7 +67,6 @@ expression: errors
                 column: 13,
                 offset: 12,
                 index: 12,
-                utf8_offset: 12,
                 code_point_offset: 12,
             },
             end: SourceLocation {
@@ -79,7 +74,6 @@ expression: errors
                 column: 14,
                 offset: 13,
                 index: 13,
-                utf8_offset: 13,
                 code_point_offset: 13,
             },
         },

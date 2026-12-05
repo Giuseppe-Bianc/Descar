@@ -9,7 +9,6 @@ SourceSpan {
         column: 3,
         offset: 0,
         index: 0,
-        utf8_offset: 18446744073709551615,
         code_point_offset: 18446744073709551615,
     },
     end: SourceLocation {
@@ -17,7 +16,6 @@ SourceSpan {
         column: 10,
         offset: 1,
         index: 1,
-        utf8_offset: 18446744073709551615,
         code_point_offset: 18446744073709551615,
     },
 }
