@@ -1,0 +1,34 @@
+crates/descar-core/src/syntax/parser.rs
+  h_361662506da91f 59,386,864,1025
+crates/descar-core/src/lex/lexer.rs
+  h_361662506da91f 137,142,147,152,157,162
+crates/descar-core/tests/compile_error_tests.rs
+  h_361662506da91f 74,79,81,179
+crates/descar-core/tests/error_reporter_snapshots.rs
+  h_361662506da91f 33,45,68,82
+crates/descar-core/tests/error_reporter_tests.rs
+  h_361662506da91f 46,89,133,261
+crates/descar-core/src/error/compile_error.rs
+  s_f20d0120b51797::t_a8e9867018b48c 50,69,87,100,232,332,335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "819f24837ad835890e9be2b02a4bd5d9730986f0",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f20d0120b51797": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15ec0dca-8227-49d0-8662-4c6b3698fb80",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
