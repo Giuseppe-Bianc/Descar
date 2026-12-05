@@ -96,6 +96,7 @@ fn run_frontend(file_path: &str, input: &str) -> Result<CompilationUnit, ()> {
 
     trace!(tokens = tokens.len(), "parsing started");
     let (statements, parser_errors) = JsavParser::new(&tokens).parse();
+    drop(tokens); // Release token vector before semantic analysis
     debug!(statements = statements.len(), errors = parser_errors.len(), "parsing finished");
     if !parser_errors.is_empty() {
         stop_frontend("parsing", &error_reporter, parser_errors);
