@@ -1,0 +1,66 @@
+crates/descar-core/tests/compile_error_tests.rs
+  h_361662506da91f 155
+crates/descar-core/tests/line_tracker_snapshots.rs
+  h_361662506da91f 7
+crates/descar-core/tests/line_tracker_test.rs
+  h_361662506da91f 26,40,84,140,155,171,240,256,314,354,360,430
+crates/descar-core/tests/error_reporter_snapshots.rs
+  h_361662506da91f 16
+crates/descar-core/tests/source_location_snapshots.rs
+  h_361662506da91f 7,13,15
+crates/descar-core/tests/symbol_table_snapshot_tests.rs
+  h_361662506da91f 13
+crates/descar-core/src/location/source_span.rs
+  h_361662506da91f 250
+  s_12dba457e738b4::t_f42c726248d4db 249
+crates/descar-core/tests/ast_tests.rs
+  h_361662506da91f 24
+crates/descar-core/benches/frontend.rs
+  h_361662506da91f 58
+crates/descar-core/src/location/line_tracker.rs
+  h_361662506da91f 205
+crates/descar-core/src/utils/mod.rs
+  h_361662506da91f 112
+crates/descar-core/tests/source_span_test.rs
+  h_361662506da91f 7
+crates/descar-core/tests/source_span_snapshots.rs
+  h_361662506da91f 8
+crates/descar-core/tests/error_reporter_tests.rs
+  h_361662506da91f 16
+crates/descar-core/tests/symbol_table_tests.rs
+  h_361662506da91f 12
+crates/descar-core/tests/ast_printer_test.rs
+  h_361662506da91f 24
+  s_6ae50175a31a75::t_f1da61560eb601 23
+crates/descar-core/tests/ast_printer_snapshot.rs
+  s_6ae50175a31a75::t_4e11aba5ceba75 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "93683d138ce18c28259c5e97d2fd444014beadd2",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_12dba457e738b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e005251f-ee69-4c2f-9206-8a4703c5f77d",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    },
+    "s_6ae50175a31a75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70d3af98-5b5d-41ba-9ae6-e35dcf4ff3a3",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
