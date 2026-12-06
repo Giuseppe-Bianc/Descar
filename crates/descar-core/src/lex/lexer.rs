@@ -2,7 +2,10 @@ use crate::{
     error::{compile_error::CompileError, error_code::ErrorCode},
     lex::error::LexError,
     location::line_tracker::LineTracker,
-    tokens::{token::Token, token_kind::TokenKind},
+    tokens::{
+        token::Token,
+        token_kind::{TokenKind, count_tokens},
+    },
 };
 use logos::Logos;
 use std::sync::Arc;
@@ -284,8 +287,8 @@ fn validate_unicode_escape(chars: &mut std::str::Chars<'_>) -> Result<(), LexErr
 ///
 /// A tuple with the vector of tokens and the vector of errors.
 pub fn lexer_tokenize_with_errors(lexer: &mut Lexer<'_>) -> (Vec<Token>, Vec<CompileError>) {
-    let estimated_tokens = lexer.source_len / 8;
-    let mut tokens = Vec::with_capacity(estimated_tokens.clamp(1, MAX_TOKENS_CAPACITY));
+    let capacity = count_tokens(lexer.inner.remainder()).clamp(1, MAX_TOKENS_CAPACITY);
+    let mut tokens = Vec::with_capacity(capacity);
     let mut errors = Vec::new();
 
     while let Some(result) = lexer.next_token() {
