@@ -265,6 +265,7 @@ impl TokenKind {
     }
 }
 
+#[must_use]
 pub fn count_tokens(source: &str) -> usize {
     TokenKind::lexer(source).flatten().count() + 1
 }
