@@ -1,0 +1,27 @@
+crates/descar-core/src/tokens/token_kind.rs
+  h_361662506da91f 267-270
+crates/descar-core/src/lex/lexer.rs
+  h_361662506da91f 5
+  s_b15a083d3cd34a::t_04fc8d0580b80d 6-8,290-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "3bb00fee5bcf75d131f849db108370cc99dbd7c3",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b15a083d3cd34a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ada6ce1b85d5137d0",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
