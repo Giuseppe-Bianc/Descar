@@ -1,0 +1,14 @@
+crates/descar-core/src/syntax/parser.rs
+  h_361662506da91f 37-41,93-102,157,162-164,271,276,284,295-297,371,561-570,572-573,579,599,602-607,620,622,650,652-655,657-659,723,725-729,741,885,896-897,900,906,975,1018,1022,1042,1044,1048-1050,1054,1056,1077,1086,1092
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "f81f9de856a99725b4d593f74e053ac35afc96a1",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
