@@ -34,6 +34,11 @@ pub struct JsavParser<'a> {
     recursion_depth: usize,
     /// Whether the parser has accepted a `main` declaration.
     main_declared: bool,
+    /// Scratch stack of finished statements. A block collects its statements here and moves them
+    /// into a `Vec` with the exact length, so the AST has no unused capacity.
+    stmt_stack: Vec<Stmt>,
+    /// Scratch stack of finished expressions, used for call arguments and array literals.
+    expr_stack: Vec<Expr>,
 }
 
 impl<'a> JsavParser<'a> {
@@ -85,8 +90,16 @@ impl<'a> JsavParser<'a> {
     ///
     /// * `tokens` - The tokens to parse.
     #[must_use]
-    pub fn new(tokens: &'a [Token]) -> Self {
-        Self { tokens, current: 0, errors: Vec::with_capacity(8), recursion_depth: 0, main_declared: false }
+    pub const fn new(tokens: &'a [Token]) -> Self {
+        Self {
+            tokens,
+            current: 0,
+            errors: Vec::new(),
+            recursion_depth: 0,
+            main_declared: false,
+            stmt_stack: Vec::new(),
+            expr_stack: Vec::new(),
+        }
     }
 
     /// Parses all tokens into a compilation unit.
@@ -106,9 +119,8 @@ impl<'a> JsavParser<'a> {
     /// declaration. The span is the default span if the unit has no declaration.
     #[must_use]
     pub fn parse(mut self) -> (CompilationUnit, Vec<CompileError>) {
-        let mut declarations = Vec::with_capacity(self.tokens.len() / 4);
         while !self.is_at_end() {
-            let Some(token) = self.peek().cloned() else { break };
+            let Some(token) = self.peek() else { break };
             let before = self.current;
             let declaration = match token.kind {
                 TokenKind::KeywordFun => self.parse_function(),
@@ -117,7 +129,7 @@ impl<'a> JsavParser<'a> {
                     if self.main_declared {
                         self.syntax_error(
                             "A compilation unit can contain only one main declaration",
-                            &token,
+                            token,
                             Some("Remove the duplicate main declaration"),
                             Some(ErrorCode::E1004),
                         );
@@ -131,7 +143,7 @@ impl<'a> JsavParser<'a> {
                 _ => {
                     self.syntax_error(
                         "Expected a top-level declaration",
-                        &token,
+                        token,
                         Some("Only global variables, functions, and main are allowed at compilation-unit level"),
                         Some(ErrorCode::E1004),
                     );
@@ -142,11 +154,14 @@ impl<'a> JsavParser<'a> {
                 }
             };
             if let Some(declaration) = declaration {
-                declarations.push(declaration);
+                self.stmt_stack.push(declaration);
             } else if !self.is_at_end() && self.current == before {
                 self.advance();
             }
         }
+        // Every block has moved its statements out, so the stack holds only the declarations.
+        let mut declarations = std::mem::take(&mut self.stmt_stack);
+        declarations.shrink_to_fit();
         let unit_span = declarations
             .first()
             .zip(declarations.last())
@@ -166,10 +181,9 @@ impl<'a> JsavParser<'a> {
         let token = self.peek()?;
         match token.kind {
             TokenKind::KeywordFun | TokenKind::KeywordMain => {
-                let token = self.peek()?.clone();
                 self.syntax_error(
                     "Nested function and main declarations are not allowed",
-                    &token,
+                    token,
                     Some("Move this declaration to compilation-unit level"),
                     Some(ErrorCode::E1004),
                 );
@@ -196,7 +210,7 @@ impl<'a> JsavParser<'a> {
     /// If `{` does not follow the keyword, the function stores an error, skips tokens up to the next
     /// top-level declaration, and returns `None`.
     fn parse_main_function(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // 'main'
+        let start_token = self.advance()?; // 'main'
         if !self.check(&TokenKind::OpenBrace) {
             self.expect(&TokenKind::OpenBrace, "after 'main'");
             self.synchronize_to_top_level_declaration();
@@ -253,13 +267,13 @@ impl<'a> JsavParser<'a> {
     /// token, the function skips one token. If `}` is missing, the function stores error `E1004`.
     /// The function returns a block also in this case.
     fn parse_block_stmt(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // '{'
-        let mut statements = Vec::new();
+        let start_token = self.advance()?; // '{'
+        let base = self.stmt_stack.len();
 
         while !self.check(&TokenKind::CloseBrace) && !self.is_at_end() {
             let before = self.current;
             if let Some(stmt) = self.parse_stmt() {
-                statements.push(stmt);
+                self.stmt_stack.push(stmt);
             }
             if self.current == before {
                 self.advance();
@@ -267,7 +281,8 @@ impl<'a> JsavParser<'a> {
         }
 
         self.expect(&TokenKind::CloseBrace, "end of block");
-        Some(Stmt::Block { statements, span: self.merge_span(&start_token) })
+        let statements: Vec<Stmt> = self.stmt_stack.drain(base..).collect();
+        Some(Stmt::Block { statements, span: self.merge_span(start_token) })
     }
 
     /// Parses a `return` statement.
@@ -276,13 +291,10 @@ impl<'a> JsavParser<'a> {
     /// Otherwise, the function parses an expression as the value. If this expression fails, the
     /// function returns `None`.
     fn parse_return(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // 'return'
-        let return_value = if self.is_end_of_statement() { None } else { Some(self.parse_expr(0)?) };
-
-        Some(Stmt::Return {
-            value: return_value.clone(),
-            span: self.calculate_return_span(&start_token, &return_value),
-        })
+        let start_token = self.advance()?; // 'return'
+        let value = if self.is_end_of_statement() { None } else { Some(self.parse_expr(0)?) };
+        let span = self.calculate_return_span(start_token, &value);
+        Some(Stmt::Return { value, span })
     }
 
     /// Checks if the current token is `}`, `;`, or the end of the tokens.
@@ -307,9 +319,8 @@ impl<'a> JsavParser<'a> {
     /// return type is [`TypeSyntax::Void`] if the declaration has no return type. The span of a
     /// parameter goes from its name to its type.
     fn parse_function(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // 'fun'
+        let start_token = self.advance()?; // 'fun'
         let name = self.consume_identifier()?;
-        let _name_span = self.previous()?.span.clone();
 
         self.expect(&TokenKind::OpenParen, "after function name");
         let mut params = Vec::new();
@@ -357,7 +368,7 @@ impl<'a> JsavParser<'a> {
     ///
     /// * `keword` - The keyword of the statement. The error message uses it.
     fn parse_condition(&mut self, keword: &str) -> Option<Expr> {
-        self.expect(&TokenKind::OpenParen, format!("after '{keword}'").as_str());
+        self.expect(&TokenKind::OpenParen, format_args!("after '{keword}'"));
         let condition = self.parse_expr(0)?;
         self.expect(&TokenKind::CloseParen, "after the condition");
         Some(condition)
@@ -370,7 +381,7 @@ impl<'a> JsavParser<'a> {
     /// becomes [`ElseBranch::ElseIf`]. For any other statement, the function stores error `E1004`
     /// and uses [`ElseBranch::None`].
     fn parse_if(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // 'if'
+        let start_token = self.advance()?; // 'if'
         let condition = self.parse_condition("if")?;
         let then_branch = self.parse_block_stmt()?;
 
@@ -397,13 +408,13 @@ impl<'a> JsavParser<'a> {
             condition: Box::new(condition),
             then_branch: Box::new(then_branch),
             else_branch,
-            span: self.merge_span(&start_token),
+            span: self.merge_span(start_token),
         })
     }
 
     /// Parses a `while` statement: a condition and a block.
     fn parse_while(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // 'while'
+        let start_token = self.advance()?; // 'while'
         let condition = self.parse_condition("while")?;
         let body = self.parse_block_stmt()?;
         let span = start_token.span.merge(body.span());
@@ -435,7 +446,7 @@ impl<'a> JsavParser<'a> {
     /// The syntax is `for (initializer; condition; increment) body`. The initializer, the
     /// condition, and the increment are optional. The body is one statement.
     fn parse_for(&mut self) -> Option<Stmt> {
-        let start_token = self.advance()?.clone(); // 'for'
+        let start_token = self.advance()?; // 'for'
         self.expect(&TokenKind::OpenParen, "after 'for'");
 
         // 1. Parse initializer (can be var/const, an expression, or empty)
@@ -477,7 +488,7 @@ impl<'a> JsavParser<'a> {
     /// follow the name. The first pair of brackets is the outermost array. The identifier `vector`
     /// followed by `<` starts a vector type: `vector<type>`.
     fn parse_type(&mut self) -> Option<TypeSyntax> {
-        let token = self.advance()?.clone();
+        let token = self.advance()?;
         let mut base_type = match &token.kind {
             TokenKind::TypeI8 => TypeSyntax::I8,
             TokenKind::TypeI16 => TypeSyntax::I16,
@@ -498,7 +509,7 @@ impl<'a> JsavParser<'a> {
             _ => {
                 self.syntax_error(
                     "Invalid type specification, expected primitive type or custom identifier",
-                    &token,
+                    token,
                     Some("Try using a primitive type (like i32, f64) or a custom type identifier"),
                     Some(ErrorCode::E1002),
                 );
@@ -547,27 +558,28 @@ impl<'a> JsavParser<'a> {
     /// has `None` as the initializer.
     #[allow(clippy::if_same_then_else)]
     fn parse_var_declaration(&mut self) -> Option<Stmt> {
-        let (start_token, is_mutable) = self
-            .match_token(&TokenKind::KeywordConst)
-            .then(|| self.previous().map(|t| (t.clone(), false)))
-            .flatten()
-            .or_else(|| {
-                self.match_token(&TokenKind::KeywordVar).then(|| self.previous().map(|t| (t.clone(), true))).flatten()
-            })?;
+        let (start_token, is_mutable) = if self.match_token(&TokenKind::KeywordConst) {
+            (self.previous()?, false)
+        } else if self.match_token(&TokenKind::KeywordVar) {
+            (self.previous()?, true)
+        } else {
+            return None;
+        };
 
-        let mut variables = Vec::new();
+        // A declaration usually has one name, so the vector starts with room for one binding.
+        let mut bindings: Vec<VarBinding> = Vec::with_capacity(1);
         while let Some(name) = self.consume_identifier() {
-            let name_span = self.previous().map_or_else(|| start_token.span.clone(), |token| token.span.clone());
-            variables.push((name, name_span));
+            let span = self.previous().map_or_else(|| start_token.span.clone(), |token| token.span.clone());
+            bindings.push(VarBinding { name, initializer: None, span });
             if !self.match_token(&TokenKind::Comma) {
                 break;
             }
         }
 
-        if variables.is_empty() {
+        if bindings.is_empty() {
             self.syntax_error(
                 "Expected at least one variable name",
-                &start_token,
+                start_token,
                 Some("Provide at least one variable name after 'var' or 'const'"),
                 Some(ErrorCode::E1008),
             );
@@ -584,10 +596,15 @@ impl<'a> JsavParser<'a> {
         });
 
         self.expect(&TokenKind::Equal, "after type annotation");
-        let mut initializers = Vec::with_capacity(variables.len());
+        let mut initializer_count = 0_usize;
         loop {
             if let Some(expr) = self.parse_expr(0) {
-                initializers.push(expr);
+                // An initializer without a name is parsed and dropped. The mismatch error covers it.
+                if let Some(binding) = bindings.get_mut(initializer_count) {
+                    binding.span = binding.span.merge(expr.span());
+                    binding.initializer = Some(expr);
+                }
+                initializer_count += 1;
             } else {
                 self.report_peek_error(
                     "Expected initializer expression",
@@ -600,36 +617,27 @@ impl<'a> JsavParser<'a> {
             }
         }
 
-        if variables.len() != initializers.len() {
+        if bindings.len() != initializer_count {
             self.syntax_error(
-                format!("Declaration mismatch: {} variables but {} initializers", variables.len(), initializers.len()),
-                &start_token,
+                format_args!("Declaration mismatch: {} variables but {initializer_count} initializers", bindings.len()),
+                start_token,
                 Some("Each variable must have exactly one initializer expression"),
                 Some(ErrorCode::E2001),
             );
         }
 
-        let bindings = variables
-            .into_iter()
-            .zip(initializers.into_iter().map(Some).chain(std::iter::repeat(None)))
-            .map(|((name, name_span), initializer)| {
-                let span = initializer.as_ref().map_or_else(|| name_span.clone(), |expr| name_span.merge(expr.span()));
-                VarBinding { name, initializer, span }
-            })
-            .collect();
-
         Some(Stmt::VarDeclaration {
             bindings,
             type_annotation: type_ann,
             is_mutable,
-            span: self.merge_span(&start_token),
+            span: self.merge_span(start_token),
         })
     }
 
     /// Stores a syntax error with code `E1004` at the current token. The function does nothing at the end
     /// of the tokens.
     fn report_peek_error(&mut self, message: &str, help: Option<&str>) {
-        if let Some(token) = &self.peek().cloned() {
+        if let Some(token) = self.peek() {
             self.syntax_error(message, token, help, Some(ErrorCode::E1004));
         }
     }
@@ -639,24 +647,16 @@ impl<'a> JsavParser<'a> {
     /// If the current token is not an identifier, the function stores error `E1008` and returns
     /// `None`. It does not consume the token in this case.
     fn consume_identifier(&mut self) -> Option<Arc<str>> {
-        // Capture token first to avoid overlapping borrows
-        let token = self.peek()?.clone();
+        const HELP: &str = "An identifier must start with a letter/underscore and contain only alphanumeric characters";
 
-        match &token.kind {
-            TokenKind::IdentifierAscii(s) | TokenKind::IdentifierUnicode(s) => {
-                self.advance();
-                Some(s.clone())
-            }
-            _ => {
-                self.syntax_error(
-                    "Expected identifier",
-                    &token,
-                    Some("An identifier must start with a letter/underscore and contain only alphanumeric characters"),
-                    Some(ErrorCode::E1008),
-                );
-                None
-            }
+        let token = self.peek()?;
+        if let TokenKind::IdentifierAscii(name) | TokenKind::IdentifierUnicode(name) = &token.kind {
+            self.advance();
+            return Some(Arc::clone(name));
         }
+
+        self.syntax_error("Expected identifier", token, Some(HELP), Some(ErrorCode::E1008));
+        None
     }
 
     /// Parses an expression and wraps it in an expression statement.
@@ -719,31 +719,31 @@ impl<'a> JsavParser<'a> {
     /// a grouping, or a variable. For any other token, the function stores error `E1004` and returns
     /// `None`.
     fn nud(&mut self) -> Option<Expr> {
-        let token = self.advance()?.clone();
-        match token.kind {
+        let token = self.advance()?;
+        match &token.kind {
             // Literals
-            TokenKind::Numeric(n) => Some(Expr::new_number_literal(n, token.span)),
-            TokenKind::KeywordBool(b) => Some(Expr::new_bool_literal(b, token.span)),
-            TokenKind::KeywordNullptr => Some(Expr::new_nullptr_literal(token.span)),
-            TokenKind::StringLiteral(s) => Some(Expr::new_string_literal(s, token.span)),
-            TokenKind::CharLiteral(c) => Some(Expr::new_char_literal(c, token.span)),
+            TokenKind::Numeric(n) => Some(Expr::new_number_literal(n.clone(), token.span.clone())),
+            TokenKind::KeywordBool(b) => Some(Expr::new_bool_literal(*b, token.span.clone())),
+            TokenKind::KeywordNullptr => Some(Expr::new_nullptr_literal(token.span.clone())),
+            TokenKind::StringLiteral(s) => Some(Expr::new_string_literal(Arc::clone(s), token.span.clone())),
+            TokenKind::CharLiteral(c) => Some(Expr::new_char_literal(Arc::clone(c), token.span.clone())),
             // Unary operators
-            TokenKind::Minus => Some(self.parse_unary(UnaryOp::Negate, &token)),
-            TokenKind::Not => Some(self.parse_unary(UnaryOp::Not, &token)),
-            TokenKind::BitwiseNot => Some(self.parse_unary(UnaryOp::BitwiseNot, &token)),
-            TokenKind::PlusPlus => Some(self.parse_unary(UnaryOp::Increment, &token)),
-            TokenKind::MinusMinus => Some(self.parse_unary(UnaryOp::Decrement, &token)),
+            TokenKind::Minus => Some(self.parse_unary(UnaryOp::Negate, token)),
+            TokenKind::Not => Some(self.parse_unary(UnaryOp::Not, token)),
+            TokenKind::BitwiseNot => Some(self.parse_unary(UnaryOp::BitwiseNot, token)),
+            TokenKind::PlusPlus => Some(self.parse_unary(UnaryOp::Increment, token)),
+            TokenKind::MinusMinus => Some(self.parse_unary(UnaryOp::Decrement, token)),
             // Grouping
-            TokenKind::OpenBrace => self.parse_array_literal(&token),
-            TokenKind::OpenParen => self.parse_grouping(&token),
+            TokenKind::OpenBrace => self.parse_array_literal(token),
+            TokenKind::OpenParen => self.parse_grouping(token),
             // Variables
             TokenKind::IdentifierAscii(name) | TokenKind::IdentifierUnicode(name) => {
-                Some(Expr::Variable { name, span: token.span })
+                Some(Expr::Variable { name: Arc::clone(name), span: token.span.clone() })
             }
             _ => {
                 self.syntax_error(
                     "Unexpected token",
-                    &token,
+                    token,
                     Some("Expected an expression (number, string, variable, or operator)"),
                     Some(ErrorCode::E1004),
                 );
@@ -758,7 +758,7 @@ impl<'a> JsavParser<'a> {
     /// assignment operator, `as`, `(` (a call), or `[` (an array access). For any other token, the
     /// function stores error `E1004` and returns `None`.
     fn led(&mut self, left: Expr) -> Option<Expr> {
-        let token = self.advance()?.clone();
+        let token = self.advance()?;
 
         match token.kind {
             // Binary operators
@@ -779,7 +779,7 @@ impl<'a> JsavParser<'a> {
             | TokenKind::Or
             | TokenKind::Xor
             | TokenKind::ShiftLeft
-            | TokenKind::ShiftRight => self.parse_binary(left, &token),
+            | TokenKind::ShiftRight => self.parse_binary(left, token),
 
             TokenKind::PlusPlus => {
                 let span = left.span().merge(&token.span);
@@ -801,17 +801,17 @@ impl<'a> JsavParser<'a> {
             | TokenKind::OrEqual
             | TokenKind::XorEqual
             | TokenKind::ShiftLeftEqual
-            | TokenKind::ShiftRightEqual => self.parse_assignment(left, &token),
+            | TokenKind::ShiftRightEqual => self.parse_assignment(left, token),
             // Explicit cast
             TokenKind::KeywordAs => self.parse_cast(left),
             // Function call
-            TokenKind::OpenParen => self.parse_call(left, &token),
+            TokenKind::OpenParen => self.parse_call(left, token),
             // Array access
-            TokenKind::OpenBracket => self.parse_array_access(left, &token),
+            TokenKind::OpenBracket => self.parse_array_access(left, token),
             _ => {
                 self.syntax_error(
                     "Unexpected operator",
-                    &token,
+                    token,
                     Some("This operator is not supported in this context"),
                     Some(ErrorCode::E1004),
                 );
@@ -822,7 +822,7 @@ impl<'a> JsavParser<'a> {
 
     /// Parses `expression as type`, accepting the same type syntax as declarations.
     fn parse_cast(&mut self, expr: Expr) -> Option<Expr> {
-        let Some(target_start) = self.peek().cloned() else {
+        let Some(target_start) = self.peek() else {
             self.errors.push(CompileError::SyntaxError {
                 code: Some(ErrorCode::E1002),
                 message: "Missing cast target type".into(),
@@ -834,7 +834,7 @@ impl<'a> JsavParser<'a> {
         if self.is_at_end() {
             self.syntax_error(
                 "Missing cast target type",
-                &target_start,
+                target_start,
                 Some("Add a supported type after 'as'"),
                 Some(ErrorCode::E1002),
             );
@@ -881,9 +881,8 @@ impl<'a> JsavParser<'a> {
     /// The function expects that the caller has consumed the opening `{`. If `}` is missing, the
     /// function stores error `E1004` and returns `None`.
     fn parse_array_literal(&mut self, start_token: &Token) -> Option<Expr> {
-        let mut elements = Vec::new();
         let cbr = &TokenKind::CloseBrace;
-        self.extract_elements(cbr, &mut elements);
+        let elements = self.extract_elements(cbr);
         if !self.expect(cbr, "end of array literal") {
             return None;
         }
@@ -894,15 +893,17 @@ impl<'a> JsavParser<'a> {
     ///
     /// The function adds each parsed expression to `elements`. A comma after the last expression is
     /// allowed. If no comma follows an expression, the function stops.
-    fn extract_elements(&mut self, kind: &TokenKind, elements: &mut Vec<Expr>) {
-        while !self.check(&kind.clone()) && !self.is_at_end() {
+    fn extract_elements(&mut self, kind: &TokenKind) -> Vec<Expr> {
+        let base = self.expr_stack.len();
+        while !self.check(kind) && !self.is_at_end() {
             if let Some(expr) = self.parse_expr(0) {
-                elements.push(expr);
+                self.expr_stack.push(expr);
             }
             if !self.match_token(&TokenKind::Comma) {
                 break;
             }
         }
+        self.expr_stack.drain(base..).collect()
     }
 
     /// Parses the right operand of a binary operator.
@@ -970,9 +971,8 @@ impl<'a> JsavParser<'a> {
     /// The function expects that the caller has consumed the opening `(`. If `)` is missing, the
     /// function stores error `E1004` and returns `None`.
     fn parse_call(&mut self, callee: Expr, start_token: &Token) -> Option<Expr> {
-        let mut arguments = Vec::new();
         let cpr = &TokenKind::CloseParen;
-        self.extract_elements(cpr, &mut arguments);
+        let arguments = self.extract_elements(cpr);
 
         // Check if we successfully found the closing parenthesis
         if !self.expect(cpr, "end of function call arguments") {
@@ -1015,12 +1015,11 @@ impl<'a> JsavParser<'a> {
     /// * `help` - The optional help text.
     /// * `error_code` - The optional error code.
     fn syntax_error(
-        &mut self, message: impl Into<String>, token: &Token, help: Option<&str>, error_code: Option<ErrorCode>,
+        &mut self, message: impl std::fmt::Display, token: &Token, help: Option<&str>, error_code: Option<ErrorCode>,
     ) {
-        let message_str = message.into();
         self.errors.push(CompileError::SyntaxError {
             code: error_code,
-            message: Arc::from(format!("{}: {}", message_str, token.kind)),
+            message: Arc::from(format!("{message}: {}", token.kind)),
             span: token.span.clone(),
             help: help.map(Arc::from),
         });
@@ -1040,26 +1039,23 @@ impl<'a> JsavParser<'a> {
     /// # Returns
     ///
     /// `true` if the token has the given kind. Otherwise, `false`.
-    fn expect(&mut self, kind: &TokenKind, context: &str) -> bool {
-        if self.match_token(&kind.clone()) {
-            true
-        } else {
-            let current_token = self.peek().cloned();
-            let expected = &kind.clone();
-            let found_str = current_token.as_ref().map_or_else(|| "end of input".to_string(), |t| t.kind.to_string());
-
-            let span = current_token.as_ref().map_or_default(|t| t.span.clone());
-
-            let error_message = Arc::from(format!("Expected {expected} in {context}, found {found_str}."));
-            let help_message = Arc::from(format!("Try adding a {expected}"));
-            self.errors.push(CompileError::SyntaxError {
-                code: Some(ErrorCode::E1004),
-                message: error_message,
-                span,
-                help: Some(help_message),
-            });
-            false
+    fn expect(&mut self, kind: &TokenKind, context: impl std::fmt::Display) -> bool {
+        if self.match_token(kind) {
+            return true;
         }
+        let current_token = self.peek();
+        let span = current_token.map_or_default(|t| t.span.clone());
+        let message = current_token.map_or_else(
+            || format!("Expected {kind} in {context}, found end of input."),
+            |t| format!("Expected {kind} in {context}, found {}.", t.kind),
+        );
+        self.errors.push(CompileError::SyntaxError {
+            code: Some(ErrorCode::E1004),
+            message: Arc::from(message),
+            span,
+            help: Some(Arc::from(format!("Try adding a {kind}"))),
+        });
+        false
     }
 
     /// Consumes the current token if it has the given kind. Returns `true` if the function consumed it.
@@ -1078,7 +1074,7 @@ impl<'a> JsavParser<'a> {
     /// The previous token is the token that the function consumed. At the end of the tokens, the
     /// function does not move and returns the last token.
     #[inline]
-    fn advance(&mut self) -> Option<&Token> {
+    fn advance(&mut self) -> Option<&'a Token> {
         if !self.is_at_end() {
             self.current += 1;
         }
@@ -1087,13 +1083,13 @@ impl<'a> JsavParser<'a> {
 
     /// Returns the token before the current token. At the start, the result is the first token.
     #[inline]
-    fn previous(&self) -> Option<&Token> {
+    fn previous(&self) -> Option<&'a Token> {
         self.tokens.get(self.current.saturating_sub(1))
     }
 
     /// Returns the current token without consuming it. The result is `None` after the last token.
     #[inline]
-    fn peek(&self) -> Option<&Token> {
+    fn peek(&self) -> Option<&'a Token> {
         self.tokens.get(self.current)
     }
 
