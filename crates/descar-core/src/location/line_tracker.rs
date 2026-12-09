@@ -62,7 +62,7 @@ enum Blocks<I> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Index<I> {
     /// Byte offset of every logical line. The first element is always 0.
-    line_starts: Arc<Vec<I>>,
+    line_starts: Arc<[I]>,
     /// `source.len() / BLOCK + 1` entries, so the EOF offset has a block.
     blocks: Blocks<I>,
 }
@@ -117,7 +117,6 @@ fn scan_line_starts<I: Offset>(bytes: &[u8]) -> Vec<I> {
         }
     }
 
-    starts.shrink_to_fit();
     starts
 }
 
@@ -164,7 +163,7 @@ impl<I: Offset> Index<I> {
             )
         };
 
-        Self { line_starts: Arc::new(line_starts), blocks }
+        Self { line_starts: Arc::from(line_starts), blocks }
     }
 
     /// Returns the 0-based line that contains `offset`.
@@ -228,7 +227,7 @@ enum Repr {
 /// time. A clone shares all buffers and does not allocate.
 #[derive(Clone, PartialEq, Eq)]
 pub struct LineTracker {
-    /// Original source code content, shared via Arc. The text is not copied.
+    /// Copy of the source text, shared via `Arc`. `new` copies the text once and clones share it.
     source: Arc<str>,
 
     /// Line and character index.
@@ -293,7 +292,7 @@ impl LineTracker {
     /// # Arguments
     ///
     /// * `file_path` - The path of the source file. The tracker stores the path and uses it for spans.
-    /// * `source` - The source text. The tracker takes ownership of the text.
+    /// * `source` - The source text. The tracker stores a copy.
     #[must_use]
     pub fn new(file_path: &str, source: &str) -> Self {
         // `u32::MAX` itself is excluded: the line count can be `len + 1`.

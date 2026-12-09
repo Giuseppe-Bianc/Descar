@@ -119,6 +119,7 @@ def main() -> int:
         "--",
         "compile",
         input_arg,
+        "--quiet",
     ]
 
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Starting DHAT profiling...")
@@ -175,7 +176,7 @@ def main() -> int:
     else:
         flamegraph_command.extend(["--freq", str(frequency)])
 
-    flamegraph_command.extend(["--", "compile", input_arg])
+    flamegraph_command.extend(["--", "compile", input_arg, "--quiet"])
 
     print()
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Generating flamegraph...")
