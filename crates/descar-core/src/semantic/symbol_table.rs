@@ -6,7 +6,10 @@
 //! The type checker declares variables and functions in the current scope and resolves a
 //! name by a search from the innermost scope outward.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, hash_map::Entry},
+    sync::Arc,
+};
 
 use crate::{
     error::{compile_error::CompileError, error_code::ErrorCode},
@@ -309,7 +312,7 @@ impl SymbolTable {
     ///
     /// # Arguments
     ///
-    /// * `name` - The name of the symbol.
+    /// * `name` - The name of the symbol. An `Arc<str>` is stored without a new allocation.
     /// * `symbol` - The symbol to store under `name`.
     /// * `declared_at` - The source span of the declaration.
     ///
@@ -329,30 +332,35 @@ impl SymbolTable {
     /// Panics if the scope stack is empty. This does not occur, because the symbol table
     /// always keeps the global scope.
     #[allow(clippy::expect_used, clippy::result_large_err)]
-    pub fn declare(&mut self, name: &str, symbol: Symbol, declared_at: SourceSpan) -> Result<(), CompileError> {
-        let current_scope = self.current_scope().expect("At least one scope");
+    pub fn declare(
+        &mut self, name: impl Into<Arc<str>>, symbol: Symbol, declared_at: SourceSpan,
+    ) -> Result<(), CompileError> {
+        let scope = self.scopes.last_mut().expect("At least one scope");
+        let kind = scope.kind;
 
-        if let Some(existing) = current_scope.symbols.get(name) {
-            let help = match existing {
-                Symbol::Variable(v) => Some(Arc::from(format!("Previous declaration at {}", v.defined_at))),
-                Symbol::Function(f) => Some(Arc::from(format!("Previous declaration at {}", f.defined_at))),
-                Symbol::TypeAlias(_) => None,
-            };
+        match scope.symbols.entry(name.into()) {
+            Entry::Occupied(existing) => {
+                let help = match existing.get() {
+                    Symbol::Variable(v) => Some(Arc::from(format!("Previous declaration at {}", v.defined_at))),
+                    Symbol::Function(f) => Some(Arc::from(format!("Previous declaration at {}", f.defined_at))),
+                    Symbol::TypeAlias(_) => None,
+                };
 
-            return Err(CompileError::TypeError {
-                code: Some(ErrorCode::E2032),
-                message: Arc::from(format!(
-                    "Identifier '{}' already declared in this {:?} scope",
-                    name, current_scope.kind
-                )),
-                span: declared_at,
-                help,
-            });
+                Err(CompileError::TypeError {
+                    code: Some(ErrorCode::E2032),
+                    message: Arc::from(format!(
+                        "Identifier '{}' already declared in this {kind:?} scope",
+                        existing.key()
+                    )),
+                    span: declared_at,
+                    help,
+                })
+            }
+            Entry::Vacant(slot) => {
+                slot.insert(symbol);
+                Ok(())
+            }
         }
-
-        self.scopes.last_mut().expect("At least one scope").symbols.insert(name.into(), symbol);
-
-        Ok(())
     }
 
     /// Finds the innermost symbol with a name and applies a filter to it.

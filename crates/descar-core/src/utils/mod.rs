@@ -84,7 +84,7 @@ pub fn dummy_span() -> Span {
 /// ```
 #[must_use]
 pub fn strip_ansi_codes(s: &str) -> String {
-    ANSI_REGEX.replace_all(s, "").to_string()
+    ANSI_REGEX.replace_all(s, "").into_owned()
 }
 
 /// Creates a source span from a file path and line and column numbers.

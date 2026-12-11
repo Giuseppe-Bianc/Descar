@@ -74,17 +74,21 @@ impl fmt::Display for TypeSyntax {
             Self::String => f.write_str("string"),
             Self::Bool => f.write_str("bool"),
             Self::Custom { name } => f.write_str(name),
-            Self::Array { element_type, size } => write!(f, "[{element_type}; {}]", format_array_size(size)),
+            Self::Array { element_type, size } => {
+                write!(f, "[{element_type}; ")?;
+                write_array_size(f, size)?;
+                f.write_str("]")
+            }
             Self::Vector { element_type } => write!(f, "vector<{element_type}>"),
             Self::Void => f.write_str("void"),
         }
     }
 }
 
-/// Returns the text of a numeric literal size, or `?` for any other size expression.
-fn format_array_size(expr: &Expr) -> String {
+/// Writes the text of a numeric literal size, or `?` for any other size expression.
+pub(crate) fn write_array_size(f: &mut fmt::Formatter<'_>, expr: &Expr) -> fmt::Result {
     match expr {
-        Expr::Literal { value: LiteralValue::Numeric(number), .. } => number.to_string(),
-        _ => "?".to_string(),
+        Expr::Literal { value: LiteralValue::Numeric(number), .. } => write!(f, "{number}"),
+        _ => f.write_str("?"),
     }
 }

@@ -1,6 +1,6 @@
 // crates/descar-core/src/syntax/ast/ast_type.rs
 
-use crate::syntax::ast::{expr::Expr, literal_value::LiteralValue};
+use crate::syntax::ast::{expr::Expr, type_syntax::write_array_size};
 use std::{fmt, sync::Arc};
 
 /// A resolved type of the language.
@@ -99,19 +99,13 @@ impl fmt::Display for Type {
             Self::Bool => f.write_str("bool"),
             Self::Custom { name } => f.write_str(name),
             Self::Array { element_type, size } => {
-                write!(f, "[{element_type}; {}]", format_array_size(size))
+                write!(f, "[{element_type}; ")?;
+                write_array_size(f, size)?;
+                f.write_str("]")
             }
             Self::Vector { element_type } => write!(f, "vector<{element_type}>"),
             Self::Void => f.write_str("void"),
             Self::NullPtr => f.write_str("nullptr"),
         }
-    }
-}
-
-/// Returns the text of a numeric literal size, or `?` for any other size expression.
-fn format_array_size(expr: &Expr) -> String {
-    match expr {
-        Expr::Literal { value: LiteralValue::Numeric(number), .. } => number.to_string(),
-        _ => "?".to_string(),
     }
 }

@@ -151,8 +151,7 @@ fn main() -> ExitCode {
     let result = (|| -> Result<(), ()> {
         match args.command {
             None => {
-                Args::command().print_help().expect("failed to print help");
-                Ok(())
+                Args::command().print_help().map_err(|e| handle_io_error("I/O", format!("failed to print help: {e}")))
             }
             Some(Command::Compile(args)) => {
                 let _command = error_span!("compile").entered();

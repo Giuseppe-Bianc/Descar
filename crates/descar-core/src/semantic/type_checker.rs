@@ -45,8 +45,7 @@ use crate::syntax::ast::stmt::VarBinding;
 use crate::syntax::ast::unary_op::UnaryOp;
 use crate::syntax::ast::{Expr, LiteralValue, Parameter, Stmt, Type, TypeSyntax};
 use crate::tokens::number::Number;
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
 
 /// Type checker for semantic analysis of Descar programs.
 ///
@@ -89,9 +88,6 @@ pub struct TypeChecker {
 // Gerarchia per la promozione dei tipi numerici
 const HIERARCHY: [Type; 10] =
     [Type::F64, Type::F32, Type::U64, Type::I64, Type::U32, Type::I32, Type::U16, Type::I16, Type::U8, Type::I8];
-
-// Global cache for type promotion results
-static TYPE_PROMOTION_CACHE: OnceLock<Mutex<HashMap<(Type, Type), Type>>> = OnceLock::new();
 
 impl TypeChecker {
     /// Creates a new type checker with empty state.
@@ -166,7 +162,7 @@ impl TypeChecker {
     ///
     /// Delegates declaration to the symbol table and stores any resulting
     /// compilation error for reporting after the semantic analysis pass.
-    fn declare_symbol(&mut self, name: &str, symbol: Symbol, declared_at: &SourceSpan) {
+    fn declare_symbol(&mut self, name: impl Into<Arc<str>>, symbol: Symbol, declared_at: &SourceSpan) {
         if let Err(e) = self.symbol_table.declare(name, symbol, declared_at.clone()) {
             self.errors.push(e);
         }
@@ -268,12 +264,10 @@ impl TypeChecker {
                 );
             }
 
-            let name: Arc<str> = binding.name.clone();
-
             self.declare_symbol(
-                &name,
+                Arc::clone(&binding.name),
                 Symbol::Variable(VariableSymbol {
-                    name: name.clone(),
+                    name: Arc::clone(&binding.name),
                     ty: type_annotation.clone(),
                     mutable: is_mutable,
                     defined_at: span.clone(),
@@ -290,7 +284,7 @@ impl TypeChecker {
     /// parameters, checks the function body, and verifies that non-void functions
     /// contain a valid return path.
     fn visit_function(
-        &mut self, name: &str, parameters: &[Parameter], return_type: &TypeSyntax, body: &Stmt, span: &SourceSpan,
+        &mut self, name: &Arc<str>, parameters: &[Parameter], return_type: &TypeSyntax, body: &Stmt, span: &SourceSpan,
     ) {
         let resolved_return_type = Self::resolve_type_syntax(return_type);
         let resolved_parameters = parameters
@@ -302,19 +296,19 @@ impl TypeChecker {
             })
             .collect::<Vec<_>>();
         let func_symbol = FunctionSymbol {
-            name: name.into(),
+            name: Arc::clone(name),
             parameters: resolved_parameters.clone(),
             return_type: resolved_return_type.clone(),
             defined_at: span.clone(),
         };
-        self.declare_symbol(name, Symbol::Function(func_symbol), span);
+        self.declare_symbol(Arc::clone(name), Symbol::Function(func_symbol), span);
         self.symbol_table.push_scope(ScopeKind::Function, Some(span.clone()));
         self.return_type_stack.push(resolved_return_type.clone());
         for param in &resolved_parameters {
             self.declare_symbol(
-                &param.name,
+                Arc::clone(&param.name),
                 Symbol::Variable(VariableSymbol {
-                    name: param.name.clone(),
+                    name: Arc::clone(&param.name),
                     ty: param.ty.clone(),
                     mutable: true,
                     defined_at: param.defined_at.clone(),
@@ -346,7 +340,7 @@ impl TypeChecker {
     /// The main function is analyzed using the regular function checking logic
     /// with no parameters and a Void return type.
     fn visit_main_function(&mut self, body: &Stmt, span: &SourceSpan) {
-        self.visit_function("main", &[], &TypeSyntax::Void, body, span);
+        self.visit_function(&Arc::from("main"), &[], &TypeSyntax::Void, body, span);
     }
 
     /// Validates that a control-flow condition has boolean type.
@@ -1114,26 +1108,15 @@ impl TypeChecker {
     ///
     /// Two numeric types produce the higher-ranked type. If only one input is in
     /// the numeric hierarchy, that type is returned; if neither is, `t1` is returned.
-    ///
-    /// # Panics
-    ///
-    /// Panics if the fallback promotion cache's mutex is poisoned.
     #[inline]
-    #[allow(clippy::missing_panics_doc)]
+    #[must_use]
     pub fn promote_numeric_types(&self, t1: &Type, t2: &Type) -> Type {
         if let (Some(rank1), Some(rank2)) = (Self::promotion_rank(t1), Self::promotion_rank(t2)) {
             return if rank1 >= rank2 { t1.clone() } else { t2.clone() };
         }
 
-        // Preserve the existing path for non-numeric types and unsupported pairs.
-        let cache = TYPE_PROMOTION_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-
-        // Create key for cache lookup
-        let key = (t1.clone(), t2.clone());
-
-        #[allow(clippy::expect_used)]
-        let mut cache_guard = cache.lock().expect("TYPE_PROMOTION_CACHE mutex poisoned");
-        cache_guard.entry(key).or_insert_with(|| self.compute_promotion(t1, t2)).clone()
+        // Non-numeric types and unsupported pairs keep the original fallback.
+        self.compute_promotion(t1, t2)
     }
 
     #[inline]
