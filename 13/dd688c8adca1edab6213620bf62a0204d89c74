@@ -1,0 +1,14 @@
+crates/descar-core/src/semantic/symbol_table.rs
+  h_361662506da91f 335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "13dd688c8adca1edab6213620bf62a0204d89c74",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
