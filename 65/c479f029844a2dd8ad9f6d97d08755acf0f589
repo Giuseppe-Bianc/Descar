@@ -1,0 +1,14 @@
+crates/descar/src/main.rs
+  h_361662506da91f 61-64,67-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "65c479f029844a2dd8ad9f6d97d08755acf0f589",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
