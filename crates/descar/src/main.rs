@@ -58,9 +58,15 @@ fn log_source_size(bytes: usize) {
 /// Reads a source file, reporting an I/O error if the read fails.
 fn read_input(path: &Path) -> Result<String, ()> {
     trace!("reading source file");
-    let input = fs::read_to_string(path).map_err(|e| {
-        handle_io_error("I/O", format!("failed to read '{}': {}", path.to_string_lossy(), e));
-    })?;
+
+    let input = match fs::read_to_string(path) {
+        Ok(input) => input,
+        Err(error) => {
+            handle_io_error("I/O", format_args!("failed to read '{}': {error}", path.display()));
+            return Err(());
+        }
+    };
+
     log_source_size(input.len());
     Ok(input)
 }
