@@ -1,0 +1,14 @@
+.specify/extensions/git/git-config.yml
+  h_361662506da91f 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "f3cef24a1b325af25e101625b193f443dc809c20",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
