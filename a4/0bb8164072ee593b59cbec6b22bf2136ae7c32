@@ -1,0 +1,14 @@
+.specify/memory/constitution.md
+  h_361662506da91f 2-5,7,11,13,15,17,19,21,23,25,27,29-44,48-51,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "a40bb8164072ee593b59cbec6b22bf2136ae7c32",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
