@@ -1,0 +1,16 @@
+specs/001-typed-ast-architecture/checklists/requirements.md
+  h_361662506da91f 1-36
+specs/001-typed-ast-architecture/spec.md
+  h_361662506da91f 1-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "d1b0332a63ec0b5ad32f236622b9e36d00601c38",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
