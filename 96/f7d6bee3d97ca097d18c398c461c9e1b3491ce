@@ -1,0 +1,14 @@
+specs/001-typed-ast-architecture/spec.md
+  h_361662506da91f 36-41,93-143,160-161,169,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "96f7d6bee3d97ca097d18c398c461c9e1b3491ce",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
