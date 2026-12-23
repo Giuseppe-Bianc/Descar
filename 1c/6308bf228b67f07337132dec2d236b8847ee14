@@ -1,0 +1,14 @@
+crates/descar-core/src/syntax/parser.rs
+  h_361662506da91f 284,906
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "1c6308bf228b67f07337132dec2d236b8847ee14",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
