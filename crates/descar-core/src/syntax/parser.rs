@@ -281,7 +281,7 @@ impl<'a> JsavParser<'a> {
         }
 
         self.expect(&TokenKind::CloseBrace, "end of block");
-        let statements: Vec<Stmt> = self.stmt_stack.drain(base..).collect();
+        let statements = self.stmt_stack.split_off(base);
         Some(Stmt::Block { statements, span: self.merge_span(start_token) })
     }
 
@@ -903,7 +903,7 @@ impl<'a> JsavParser<'a> {
                 break;
             }
         }
-        self.expr_stack.drain(base..).collect()
+        self.expr_stack.split_off(base)
     }
 
     /// Parses the right operand of a binary operator.
