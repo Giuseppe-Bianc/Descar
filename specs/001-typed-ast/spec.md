@@ -8,6 +8,12 @@
 
 **Input**: User description: "il tuo compito è creare un typed AST per un compilatore in rust ultima versione usa come riferimento \"Compilers: Principles, Techniques, and Tools, Second Edition, by Alfred V. Aho, Monica S. Lam, Ravi Sethi, and Jeffrey D. Ullman” e libri che trattano di architetture di AST e typed AST e argomenti adiacenti. il typed AST deve esere completamente separato dall AST normale e deve fornire informazioni estremamente dettagliate sulla tipizzazione. il Tyed AST è generato dall Type Checker usa i pattern comuni per i typed AST e evita gli anti-pattern comuni"
 
+## Clarifications
+
+### Session 2026-12-25
+
+- Q: Se il controllo dei tipi rileva errori, cosa deve restituire insieme alle diagnostiche? → A: Solo le diagnostiche; nessun albero tipizzato per l'unità non valida.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ottenere un programma tipizzato separato (Priority: P1)
@@ -54,7 +60,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 **Acceptance Scenarios**:
 
 1. **Given** un nodo tipizzato, **When** viene segnalato o ispezionato, **Then** il suo intervallo sorgente identifica il costrutto corrispondente nell'input originale.
-2. **Given** un programma con errori di tipo, **When** il type checker lo analizza, **Then** raccoglie le diagnostiche supportate senza esporre un albero tipizzato completo come se il programma fosse valido.
+2. **Given** un programma con errori di tipo, **When** il type checker lo analizza, **Then** raccoglie le diagnostiche supportate e non restituisce alcun albero tipizzato per l'unità non valida.
 3. **Given** un AST recuperato dopo errori di parsing, **When** il type checker lo riceve, **Then** il risultato non nasconde i nodi non validi né li presenta come costrutti semanticamente verificati.
 
 ### Edge Cases
@@ -81,7 +87,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **FR-009**: Informazioni per assegnamenti MUST indicare tipo del valore, tipo della destinazione e se la destinazione è scrivibile secondo la semantica del linguaggio.
 - **FR-010**: Tipi array e vector MUST esporre il tipo risolto dell'elemento; gli array MUST inoltre conservare la dimensione risolta quando disponibile e gli accessi MUST esporre il tipo risultante dell'elemento.
 - **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni.
-- **FR-012**: Se il controllo trova errori, il type checker MUST restituire le diagnostiche supportate con la relativa provenienza e MUST NOT esporre un albero incompleto come risultato tipizzato valido.
+- **FR-012**: Se il controllo trova errori, il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un albero tipizzato per l'unità non valida.
 - **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; il feature MUST NOT introdurre nuovi tipi o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
 - **FR-014**: Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalla tabella degli scope temporanea del type checker, pur mantenendo riferimenti alla sorgente e alle dichiarazioni necessari alle fasi successive.
 - **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
