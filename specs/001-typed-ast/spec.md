@@ -15,6 +15,10 @@
 - Q: Se il controllo dei tipi rileva errori, cosa deve restituire insieme alle diagnostiche? → A: Solo le diagnostiche; nessun albero tipizzato per l'unità non valida.
 - Q: Quando il type checker riceve un AST recuperato che contiene nodi di errore di parsing, quale risultato deve restituire? → A: Solo le diagnostiche; nessun Typed AST per l'unità con errori di parsing.
 
+### Session 2026-12-26
+
+- Q: Il contratto del Typed AST deve coprire solo i costrutti già supportati da Descar, oppure questa feature deve anche introdurre generici, overload, campi, tipi nullable e riferimenti qualificati? → A: Solo i costrutti già supportati; non introdurre semantica per funzionalità non supportate dal linguaggio.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ottenere un programma tipizzato separato (Priority: P1)
@@ -90,8 +94,8 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **FR-010**: Tipi array e vector MUST esporre il tipo risolto dell'elemento; gli array MUST inoltre conservare la dimensione risolta quando disponibile e gli accessi MUST esporre il tipo risultante dell'elemento.
 - **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni.
 - **FR-012**: Se il controllo trova errori di tipo oppure riceve un'unità per cui il parser ha prodotto diagnostiche (anche se l'AST è stato recuperato), il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un Typed AST per l'unità non valida. Il chiamante MUST fornire al type checker lo stato degli errori di parsing, oppure MUST rifiutare l'unità prima della chiamata.
-- **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; il feature MUST NOT introdurre nuovi tipi o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
-- **FR-014**: Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalla tabella degli scope temporanea del type checker, pur mantenendo riferimenti alla sorgente e alle dichiarazioni necessari alle fasi successive.
+- **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; la feature MUST NOT introdurre nuovi costrutti del linguaggio o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
+- **FR-014**: Il Typed AST MUST rappresentare il programma dopo il completamento dell'analisi semantica e della risoluzione dei tipi, prima di qualsiasi lowering specifico del backend. Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalla tabella degli scope temporanea del type checker, pur mantenendo riferimenti alla sorgente e alle dichiarazioni necessari alle fasi successive.
 - **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
 - **FR-016**: La rappresentazione MUST evitare stati di successo parziale, riferimenti basati soltanto su nomi, duplicazione non necessaria di tabelle semantiche transitorie e mescolanza tra sintassi sorgente e risultati semantici.
 
@@ -117,7 +121,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 
 ## Assumptions
 
-- Il feature riguarda il compilatore Descar esistente e la sua grammatica attualmente supportata; non aggiunge generici, overload, trait, borrow checking o nuove regole di inferenza.
+- Il feature riguarda esclusivamente i costrutti già supportati dalla grammatica e dalla semantica Descar; non introduce generici, overload, campi, tipi nullable, riferimenti qualificati, trait, borrow checking o nuove regole di inferenza.
 - Il type checker continua a raccogliere più diagnostiche dove già previsto; un'unità con errori non produce un risultato dichiarato completamente tipizzato.
 - "Tipo dettagliato" comprende tipo risolto, origine dichiarata o inferita, binding risolto, regole di operatori, conversioni e intervalli sorgente; non richiede una nuova funzionalità del linguaggio.
 - La compatibilità Rust richiesta è quella del workspace Descar, che usa l'edizione 2024 e la versione stabile supportata dal progetto; la specifica non fissa un numero di release volatile.
