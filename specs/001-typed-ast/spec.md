@@ -21,6 +21,7 @@
 - Q: Per supportare il recupero dagli errori, dove devono comparire i tipi `Unknown`, non risolti o errati? → A: Solo nello stato interno temporaneo del type checker; nessun Typed AST pubblico per un'unità invalida.
 - Q: Dopo il type checking, come deve restare risolvibile ogni identificatore simbolico univoco nel Typed AST? → A: Con identificatori stabili e dati dichiarativi necessari contenuti nell'unità tipizzata, senza tabelle temporanee di simboli e ambiti.
 - Q: Il Typed AST deve esporre per ogni espressione una categoria di valore, per esempio se rappresenta una destinazione assegnabile o un valore calcolato? → A: Sì; ogni espressione espone una categoria equivalente a L-value/R-value secondo la semantica esistente e le destinazioni indicano anche la scrivibilità.
+- Q: Il Typed AST deve contenere anche un grafo dei percorsi di esecuzione e fatti come la raggiungibilità dei rami, oppure deve mantenere i costrutti sorgente tipizzati e lasciare queste analisi a una fase successiva? → A: Mantenere i costrutti sorgente e i relativi fatti di tipo; demandare grafo di flusso e analisi di raggiungibilità a una fase successiva.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -89,18 +90,20 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **FR-002**: La rappresentazione tipizzata MUST avere nodi e informazioni semantiche propri; MUST NOT contenere nodi dell'AST sintattico o richiedere campi di tipo opzionali aggiunti all'AST sintattico.
 - **FR-003**: La rappresentazione MUST coprire ogni forma di dichiarazione, istruzione, espressione e tipo attualmente accettata dal parser, incluse dichiarazioni e riferimenti, funzioni, flusso di controllo, operatori, assegnamenti, chiamate, cast, array e vector.
 - **FR-004**: Ogni espressione nel risultato completo MUST esporre il proprio tipo risolto e concreto e la propria categoria di valore, equivalente a L-value/R-value secondo la semantica del linguaggio, incluse espressioni letterali, nodi intermedi e risultati di operazioni; nessun nodo valido MUST richiedere una nuova inferenza di tipo.
-- **FR-005**: Ogni dichiarazione tipizzata MUST distinguere tipo dichiarato, tipo risolto e tipo inferito quando tali concetti sono applicabili, e MUST rendere consultabile l'origine dell'informazione di tipo.
+- **FR-005**: Ogni dichiarazione tipizzata MUST distinguere il tipo dichiarato nella sorgente, il tipo inferito e il tipo effettivo risolto e normalizzato quando tali concetti sono applicabili, e MUST rendere consultabile l'origine dell'informazione di tipo.
 - **FR-006**: Ogni uso di variabile, funzione o tipo MUST collegarsi alla dichiarazione risolta tramite un'identità simbolica stabile e non ambigua. L'unità tipizzata MUST contenere i dati dichiarativi necessari a interpretare tali identità senza dipendere dalle tabelle temporanee di simboli e ambiti del type checker; il nome testuale da solo MUST NOT essere l'unico dato per risolvere il binding.
 - **FR-007**: Ogni funzione e chiamata MUST rendere consultabili firma risolta, tipi dei parametri, tipo di ritorno, binding chiamato e relazione tra tipi degli argomenti e parametri attesi.
 - **FR-008**: Ogni operazione MUST rendere consultabili operatore risolto, tipi degli operandi, tipo risultante e promozioni o conversioni implicite applicate; i cast espliciti MUST restare distinguibili dalle conversioni implicite.
 - **FR-009**: Informazioni per assegnamenti MUST indicare tipo e categoria di valore del valore assegnato, tipo e categoria di valore della destinazione e se la destinazione è scrivibile secondo la semantica del linguaggio.
 - **FR-010**: Tipi array e vector MUST esporre il tipo risolto dell'elemento; gli array MUST inoltre conservare la dimensione risolta quando disponibile e gli accessi MUST esporre il tipo risultante dell'elemento.
-- **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni.
+- **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni. La corrispondenza con l'AST sintattico MUST essere ricostruibile dagli intervalli sorgente; il Typed AST MUST NOT conservare riferimenti diretti ai nodi sintattici.
 - **FR-012**: Se il controllo trova errori di tipo oppure riceve un'unità per cui il parser ha prodotto diagnostiche (anche se l'AST è stato recuperato), il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un Typed AST per l'unità non valida. Durante il recupero interno il type checker MAY rappresentare tipi sconosciuti, non risolti o errati per proseguire l'analisi, ma tali stati MUST NOT comparire in un Typed AST pubblico. Il chiamante MUST fornire al type checker lo stato degli errori di parsing, oppure MUST rifiutare l'unità prima della chiamata.
 - **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; la feature MUST NOT introdurre nuovi costrutti del linguaggio o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
 - **FR-014**: Il Typed AST MUST rappresentare il programma dopo il completamento dell'analisi semantica e della risoluzione dei tipi, prima di qualsiasi lowering specifico del backend. Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalle tabelle temporanee di simboli e ambiti del type checker, pur mantenendo riferimenti alla sorgente e dati dichiarativi necessari alle fasi successive.
 - **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
 - **FR-016**: La rappresentazione MUST evitare stati di successo parziale, riferimenti basati soltanto su nomi, duplicazione non necessaria di tabelle semantiche transitorie e mescolanza tra sintassi sorgente e risultati semantici.
+- **FR-017**: Il Typed AST MUST conservare le forme sorgente dei costrutti di controllo supportati e i fatti di tipo delle relative condizioni e dei valori restituiti. MUST NOT includere un grafo di flusso di controllo o fatti di raggiungibilità e analisi di flusso; tali analisi appartengono a una fase successiva.
+- **FR-018**: Il controllo semantico MUST determinare e validare i fatti di tipo e di binding; la costruzione del Typed AST MUST registrarli nel risultato senza richiedere nuove risoluzioni o inferenze; il lowering MUST consumare il Typed AST completo come fase successiva e MUST NOT richiedere l'esecuzione del type checker.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -121,6 +124,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **SC-004**: Per input con errori, ogni diagnostica prodotta identifica una posizione sorgente e nessun albero incompleto viene riportato come unità tipizzata valida.
 - **SC-005**: Il comportamento accettato o rifiutato dal compilatore resta invariato per la suite esistente di programmi e casi semantici; le sole differenze riguardano la disponibilità del risultato tipizzato.
 - **SC-006**: I manutentori possono ispezionare ogni decisione di tipo rilevante per operatori, chiamate, assegnamenti e conversioni senza doverla ricostruire da regole implicite o ripetere il controllo semantico.
+- **SC-007**: Per ogni costrutto di controllo supportato, il risultato conserva il nodo sorgente con le condizioni e i valori restituiti tipizzati e non contiene un grafo di flusso o risultati di raggiungibilità.
 
 ## Assumptions
 
