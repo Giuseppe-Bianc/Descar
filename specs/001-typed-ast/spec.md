@@ -18,6 +18,7 @@
 ### Session 2026-12-26
 
 - Q: Il contratto del Typed AST deve coprire solo i costrutti già supportati da Descar, oppure questa feature deve anche introdurre generici, overload, campi, tipi nullable e riferimenti qualificati? → A: Solo i costrutti già supportati; non introdurre semantica per funzionalità non supportate dal linguaggio.
+- Q: Per supportare il recupero dagli errori, dove devono comparire i tipi `Unknown`, non risolti o errati? → A: Solo nello stato interno temporaneo del type checker; nessun Typed AST pubblico per un'unità invalida.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -93,7 +94,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **FR-009**: Informazioni per assegnamenti MUST indicare tipo del valore, tipo della destinazione e se la destinazione è scrivibile secondo la semantica del linguaggio.
 - **FR-010**: Tipi array e vector MUST esporre il tipo risolto dell'elemento; gli array MUST inoltre conservare la dimensione risolta quando disponibile e gli accessi MUST esporre il tipo risultante dell'elemento.
 - **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni.
-- **FR-012**: Se il controllo trova errori di tipo oppure riceve un'unità per cui il parser ha prodotto diagnostiche (anche se l'AST è stato recuperato), il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un Typed AST per l'unità non valida. Il chiamante MUST fornire al type checker lo stato degli errori di parsing, oppure MUST rifiutare l'unità prima della chiamata.
+- **FR-012**: Se il controllo trova errori di tipo oppure riceve un'unità per cui il parser ha prodotto diagnostiche (anche se l'AST è stato recuperato), il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un Typed AST per l'unità non valida. Durante il recupero interno il type checker MAY rappresentare tipi sconosciuti, non risolti o errati per proseguire l'analisi, ma tali stati MUST NOT comparire in un Typed AST pubblico. Il chiamante MUST fornire al type checker lo stato degli errori di parsing, oppure MUST rifiutare l'unità prima della chiamata.
 - **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; la feature MUST NOT introdurre nuovi costrutti del linguaggio o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
 - **FR-014**: Il Typed AST MUST rappresentare il programma dopo il completamento dell'analisi semantica e della risoluzione dei tipi, prima di qualsiasi lowering specifico del backend. Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalla tabella degli scope temporanea del type checker, pur mantenendo riferimenti alla sorgente e alle dichiarazioni necessari alle fasi successive.
 - **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
