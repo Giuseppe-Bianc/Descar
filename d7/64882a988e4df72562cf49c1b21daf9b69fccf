@@ -1,0 +1,24 @@
+specs/001-typed-ast/spec.md
+  s_10d9fe98c086b6::t_4a0dc32da9707f 21,97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "d764882a988e4df72562cf49c1b21daf9b69fccf",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_10d9fe98c086b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ae47-afb3-7d11-bacd-aea154e6ce4a",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
