@@ -13,6 +13,7 @@
 ### Session 2026-12-25
 
 - Q: Se il controllo dei tipi rileva errori, cosa deve restituire insieme alle diagnostiche? → A: Solo le diagnostiche; nessun albero tipizzato per l'unità non valida.
+- Q: Quando il type checker riceve un AST recuperato che contiene nodi di errore di parsing, quale risultato deve restituire? → A: Solo le diagnostiche; nessun Typed AST per l'unità con errori di parsing.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -61,7 +62,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 
 1. **Given** un nodo tipizzato, **When** viene segnalato o ispezionato, **Then** il suo intervallo sorgente identifica il costrutto corrispondente nell'input originale.
 2. **Given** un programma con errori di tipo, **When** il type checker lo analizza, **Then** raccoglie le diagnostiche supportate e non restituisce alcun albero tipizzato per l'unità non valida.
-3. **Given** un AST recuperato dopo errori di parsing, **When** il type checker lo riceve, **Then** il risultato non nasconde i nodi non validi né li presenta come costrutti semanticamente verificati.
+3. **Given** un AST recuperato dopo errori di parsing, **When** il type checker lo riceve, **Then** restituisce soltanto le diagnostiche con la relativa provenienza sorgente e nessun Typed AST per l'unità.
 
 ### Edge Cases
 
@@ -71,6 +72,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - Espressioni `void` e `nullptr`, valori nulli e funzioni senza valore di ritorno devono essere rappresentati senza fingere che abbiano un tipo ordinario inferito.
 - Dichiarazioni, riferimenti o tipi non risolti devono produrre diagnostiche con intervalli sorgente; non devono diventare binding validi nel risultato completo.
 - Errori multipli nella stessa unità non devono contaminare un risultato tipizzato valido o interrompere la raccolta delle altre diagnostiche che il type checker già supporta.
+- Se l'AST contiene nodi di errore di parsing, il type checker deve restituire soltanto le diagnostiche supportate con provenienza sorgente e nessun Typed AST per l'intera unità.
 
 ## Requirements *(mandatory)*
 
@@ -87,7 +89,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **FR-009**: Informazioni per assegnamenti MUST indicare tipo del valore, tipo della destinazione e se la destinazione è scrivibile secondo la semantica del linguaggio.
 - **FR-010**: Tipi array e vector MUST esporre il tipo risolto dell'elemento; gli array MUST inoltre conservare la dimensione risolta quando disponibile e gli accessi MUST esporre il tipo risultante dell'elemento.
 - **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni.
-- **FR-012**: Se il controllo trova errori, il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un albero tipizzato per l'unità non valida.
+- **FR-012**: Se il controllo trova errori di tipo o riceve un AST contenente nodi di errore di parsing, il type checker MUST restituire soltanto le diagnostiche supportate con la relativa provenienza e MUST NOT restituire un Typed AST per l'unità non valida.
 - **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; il feature MUST NOT introdurre nuovi tipi o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
 - **FR-014**: Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalla tabella degli scope temporanea del type checker, pur mantenendo riferimenti alla sorgente e alle dichiarazioni necessari alle fasi successive.
 - **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
