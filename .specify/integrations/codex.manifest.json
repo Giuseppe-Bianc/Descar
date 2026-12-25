@@ -1,7 +1,7 @@
 {
   "integration": "codex",
   "version": "1.5.0",
-  "installed_at": "2026-12-24T14:52:01.555678+00:00",
+  "installed_at": "2026-12-25T00:20:52.214521+00:00",
   "files": {
     ".agents/skills/speckit-analyze/SKILL.md": "96fdf777c198df41e837461ce4b98055463bfa7d9a7149217eeae1de520c47a0",
     ".agents/skills/speckit-clarify/SKILL.md": "09cb8624dd94459f17d35d270d981dc3674e8ef743239e4adc923bb1e084e5b3",
