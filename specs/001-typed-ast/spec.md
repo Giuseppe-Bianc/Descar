@@ -1,0 +1,122 @@
+# Feature Specification: Typed AST
+
+**Feature Branch**: `[001-typed-ast]`
+
+**Created**: 2026-12-25
+
+**Status**: Draft
+
+**Input**: User description: "il tuo compito è creare un typed AST per un compilatore in rust ultima versione usa come riferimento \"Compilers: Principles, Techniques, and Tools, Second Edition, by Alfred V. Aho, Monica S. Lam, Ravi Sethi, and Jeffrey D. Ullman” e libri che trattano di architetture di AST e typed AST e argomenti adiacenti. il typed AST deve esere completamente separato dall AST normale e deve fornire informazioni estremamente dettagliate sulla tipizzazione. il Tyed AST è generato dall Type Checker usa i pattern comuni per i typed AST e evita gli anti-pattern comuni"
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Ottenere un programma tipizzato separato (Priority: P1)
+
+Come manutentore del compilatore, voglio che il controllo semantico produca una rappresentazione tipizzata separata dall'albero sintattico, così che il programma originale resti intatto e le fasi successive ricevano un risultato semanticamente verificato.
+
+**Why this priority**: La separazione è il requisito fondante del feature: senza un risultato distinto il compilatore continuerebbe a mescolare sintassi e semantica.
+
+**Independent Test**: Passare al type checker un programma valido e verificare che produca un albero tipizzato traversabile e che l'albero sintattico in ingresso resti invariato.
+
+**Acceptance Scenarios**:
+
+1. **Given** un'unità di compilazione valida, **When** il type checker termina senza errori, **Then** restituisce una rappresentazione tipizzata completa e distinta dall'AST sintattico.
+2. **Given** un AST sintattico già costruito, **When** viene prodotto il risultato tipizzato, **Then** nessun nodo o campo di tipizzazione viene aggiunto o modificato nell'AST originale.
+3. **Given** un risultato tipizzato valido, **When** una fase successiva lo attraversa, **Then** può leggere le informazioni semantiche richieste senza rieseguire il type checker.
+
+---
+
+### User Story 2 - Consultare informazioni di tipo complete (Priority: P1)
+
+Come manutentore del compilatore, voglio poter consultare tipo risolto, origine del tipo, binding e conversioni per ogni costrutto pertinente, così che le fasi successive non debbano ricostruire decisioni già prese dal controllo semantico.
+
+**Why this priority**: Un albero separato ma privo dei fatti semantici rilevanti non riduce la duplicazione e può portare a decisioni incoerenti nelle fasi successive.
+
+**Independent Test**: Tipizzare programmi rappresentativi con dichiarazioni, scope, operatori, chiamate, array, vector e cast; verificare i fatti semantici e le conversioni su ciascun nodo interessato.
+
+**Acceptance Scenarios**:
+
+1. **Given** un'espressione valida, **When** viene visitata nel risultato tipizzato, **Then** il suo tipo risolto è disponibile senza un campo di tipo assente, sconosciuto o da inferire nuovamente.
+2. **Given** una variabile o funzione referenziata, **When** una fase successiva visita il riferimento, **Then** può distinguere la dichiarazione risolta da altri binding omonimi e leggere il tipo e la mutabilità applicabili.
+3. **Given** un'espressione con promozione numerica o cast, **When** una fase successiva ne consulta la semantica, **Then** può distinguere i tipi sorgente ed effettivi, la conversione applicata e il tipo risultante.
+4. **Given** una chiamata valida, **When** viene visitata, **Then** sono disponibili firma risolta, tipo atteso e tipo effettivo degli argomenti e tipo di ritorno.
+
+---
+
+### User Story 3 - Conservare provenienza e diagnostica (Priority: P2)
+
+Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegabile alla sorgente e che gli input non validi non siano presentati come programmi completamente tipizzati, così che diagnostica e analisi successive rimangano affidabili.
+
+**Why this priority**: Le informazioni semantiche servono solo se possono essere ricondotte alla sorgente e se un risultato incompleto non viene scambiato per un risultato valido.
+
+**Independent Test**: Eseguire il type checker su input valido e su input con più errori; verificare provenienza delle sorgenti, mantenimento degli errori e assenza di un risultato dichiarato valido nel secondo caso.
+
+**Acceptance Scenarios**:
+
+1. **Given** un nodo tipizzato, **When** viene segnalato o ispezionato, **Then** il suo intervallo sorgente identifica il costrutto corrispondente nell'input originale.
+2. **Given** un programma con errori di tipo, **When** il type checker lo analizza, **Then** raccoglie le diagnostiche supportate senza esporre un albero tipizzato completo come se il programma fosse valido.
+3. **Given** un AST recuperato dopo errori di parsing, **When** il type checker lo riceve, **Then** il risultato non nasconde i nodi non validi né li presenta come costrutti semanticamente verificati.
+
+### Edge Cases
+
+- Promozioni numeriche implicite, cast espliciti e assegnamenti composti devono conservare distinti tipo scritto, tipo originario, tipo effettivo e tipo risultante.
+- Binding omonimi in scope annidati devono mantenere riferimenti non ambigui alla dichiarazione corretta.
+- Array di dimensione fissa, vector e accessi indicizzati devono riportare tipo dell'elemento e informazione sulla dimensione quando definita dalla semantica esistente.
+- Espressioni `void` e `nullptr`, valori nulli e funzioni senza valore di ritorno devono essere rappresentati senza fingere che abbiano un tipo ordinario inferito.
+- Dichiarazioni, riferimenti o tipi non risolti devono produrre diagnostiche con intervalli sorgente; non devono diventare binding validi nel risultato completo.
+- Errori multipli nella stessa unità non devono contaminare un risultato tipizzato valido o interrompere la raccolta delle altre diagnostiche che il type checker già supporta.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Il type checker MUST produrre una rappresentazione tipizzata autonoma per ogni unità di compilazione che supera il controllo semantico.
+- **FR-002**: La rappresentazione tipizzata MUST avere nodi e informazioni semantiche propri; MUST NOT contenere nodi dell'AST sintattico o richiedere campi di tipo opzionali aggiunti all'AST sintattico.
+- **FR-003**: La rappresentazione MUST coprire ogni forma di dichiarazione, istruzione, espressione e tipo attualmente accettata dal parser, incluse dichiarazioni e riferimenti, funzioni, flusso di controllo, operatori, assegnamenti, chiamate, cast, array e vector.
+- **FR-004**: Ogni espressione nel risultato completo MUST esporre il proprio tipo risolto e concreto, incluse espressioni letterali e risultati di operazioni; nessun nodo valido MUST richiedere una nuova inferenza di tipo.
+- **FR-005**: Ogni dichiarazione tipizzata MUST distinguere tipo dichiarato, tipo risolto e tipo inferito quando tali concetti sono applicabili, e MUST rendere consultabile l'origine dell'informazione di tipo.
+- **FR-006**: Ogni uso di variabile, funzione o tipo MUST collegarsi alla dichiarazione risolta con un'identità non ambigua; il nome testuale da solo non MUST essere l'unica informazione per risolvere nuovamente il binding.
+- **FR-007**: Ogni funzione e chiamata MUST rendere consultabili firma risolta, tipi dei parametri, tipo di ritorno, binding chiamato e relazione tra tipi degli argomenti e parametri attesi.
+- **FR-008**: Ogni operazione MUST rendere consultabili operatore risolto, tipi degli operandi, tipo risultante e promozioni o conversioni implicite applicate; i cast espliciti MUST restare distinguibili dalle conversioni implicite.
+- **FR-009**: Informazioni per assegnamenti MUST indicare tipo del valore, tipo della destinazione e se la destinazione è scrivibile secondo la semantica del linguaggio.
+- **FR-010**: Tipi array e vector MUST esporre il tipo risolto dell'elemento; gli array MUST inoltre conservare la dimensione risolta quando disponibile e gli accessi MUST esporre il tipo risultante dell'elemento.
+- **FR-011**: I nodi tipizzati MUST conservare intervalli sorgente sufficienti a collegarli ai costrutti originali e a localizzare diagnostica e conversioni.
+- **FR-012**: Se il controllo trova errori, il type checker MUST restituire le diagnostiche supportate con la relativa provenienza e MUST NOT esporre un albero incompleto come risultato tipizzato valido.
+- **FR-013**: La tipizzazione MUST mantenere le regole e i risultati semantici già definiti dal compilatore; il feature MUST NOT introdurre nuovi tipi o cambiare le regole di inferenza, promozione, compatibilità, binding o controllo del flusso.
+- **FR-014**: Il risultato MUST essere utilizzabile indipendentemente dall'AST sintattico e dalla tabella degli scope temporanea del type checker, pur mantenendo riferimenti alla sorgente e alle dichiarazioni necessari alle fasi successive.
+- **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
+- **FR-016**: La rappresentazione MUST evitare stati di successo parziale, riferimenti basati soltanto su nomi, duplicazione non necessaria di tabelle semantiche transitorie e mescolanza tra sintassi sorgente e risultati semantici.
+
+### Key Entities *(include if feature involves data)*
+
+- **Unità di compilazione tipizzata**: risultato completo del controllo semantico, ordinato e traversabile senza modificare l'unità sintattica sorgente.
+- **Nodo tipizzato**: dichiarazione, istruzione o espressione con forma semantica verificata e provenienza sorgente.
+- **Tipo risolto**: tipo concreto assegnato dopo risoluzione e inferenza, distinto dalla forma scritta nella sorgente.
+- **Binding risolto**: identità della dichiarazione di variabile, funzione o tipo a cui un riferimento si collega, inclusi tipo e proprietà di accesso pertinenti.
+- **Conversione**: decisione semantica esplicita che collega il tipo sorgente al tipo di destinazione, distinguendo cast scritti e conversioni implicite.
+- **Diagnostica semantica**: errore riportato dal type checker con messaggio e intervallo sorgente, non parte di un risultato tipizzato dichiarato valido.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Il 100% delle espressioni presenti in unità valide supportate dal parser ha un tipo risolto consultabile nel risultato tipizzato.
+- **SC-002**: Il 100% dei riferimenti a variabili, funzioni e tipi nel risultato valido è associato al binding corretto, anche in presenza di nomi omonimi in scope diversi.
+- **SC-003**: Un consumer successivo può leggere tipi, binding e conversioni dal risultato tipizzato senza ripassare l'AST sintattico né ripetere la risoluzione dei nomi o l'inferenza.
+- **SC-004**: Per input con errori, ogni diagnostica prodotta identifica una posizione sorgente e nessun albero incompleto viene riportato come unità tipizzata valida.
+- **SC-005**: Il comportamento accettato o rifiutato dal compilatore resta invariato per la suite esistente di programmi e casi semantici; le sole differenze riguardano la disponibilità del risultato tipizzato.
+- **SC-006**: I manutentori possono ispezionare ogni decisione di tipo rilevante per operatori, chiamate, assegnamenti e conversioni senza doverla ricostruire da regole implicite o ripetere il controllo semantico.
+
+## Assumptions
+
+- Il feature riguarda il compilatore Descar esistente e la sua grammatica attualmente supportata; non aggiunge generici, overload, trait, borrow checking o nuove regole di inferenza.
+- Il type checker continua a raccogliere più diagnostiche dove già previsto; un'unità con errori non produce un risultato dichiarato completamente tipizzato.
+- "Tipo dettagliato" comprende tipo risolto, origine dichiarata o inferita, binding risolto, regole di operatori, conversioni e intervalli sorgente; non richiede una nuova funzionalità del linguaggio.
+- La compatibilità Rust richiesta è quella del workspace Descar, che usa l'edizione 2024 e la versione stabile supportata dal progetto; la specifica non fissa un numero di release volatile.
+- Le fonti seguenti orientano i confini tra sintassi, semantica e rappresentazioni successive. Servono come riferimenti concettuali e non come schema da copiare:
+  - Alfred V. Aho, Monica S. Lam, Ravi Sethi e Jeffrey D. Ullman, *Compilers: Principles, Techniques, and Tools*, 2nd edition, Pearson: https://www.pearson.com/en-us/subject-catalog/p/compilers-principles-techniques-and-tools/P200000003472/9780321486813
+  - Andrew W. Appel, *Modern Compiler Implementation in ML*, Cambridge University Press: https://www.cambridge.org/core/books/modern-compiler-implementation-in-ml/C2A59C37468AA8AAD0ADDCE080E3CB5D
+  - Keith D. Cooper e Linda Torczon, *Engineering a Compiler*, 2nd edition, Morgan Kaufmann: https://www.sciencedirect.com/science/book/9780120884780
+  - Charles N. Fischer, Ron K. Cytron e Richard J. LeBlanc, *Crafting a Compiler*, Pearson: https://www.pearson.com/en-us/subject-catalog/p/crafting-a-compiler/P200000003253
+  - *Real World OCaml*, capitolo “The Compiler Frontend: Parsing and Type Checking”, esempio pratico di AST sintattico e informazioni del frontend: https://dev.realworldocaml.org/compiler-frontend.html
+  - *The Rust Reference*, fonte aggiornata per il linguaggio Rust: https://doc.rust-lang.org/reference/
