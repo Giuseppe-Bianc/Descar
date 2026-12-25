@@ -122,9 +122,9 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - "Tipo dettagliato" comprende tipo risolto, origine dichiarata o inferita, binding risolto, regole di operatori, conversioni e intervalli sorgente; non richiede una nuova funzionalità del linguaggio.
 - La compatibilità Rust richiesta è quella del workspace Descar, che usa l'edizione 2024 e la versione stabile supportata dal progetto; la specifica non fissa un numero di release volatile.
 - Le fonti seguenti orientano i confini tra sintassi, semantica e rappresentazioni successive. Servono come riferimenti concettuali e non come schema da copiare:
-  - Alfred V. Aho, Monica S. Lam, Ravi Sethi e Jeffrey D. Ullman, *Compilers: Principles, Techniques, and Tools*, 2nd edition, Pearson: https://www.pearson.com/en-us/subject-catalog/p/compilers-principles-techniques-and-tools/P200000003472/9780321486813
-  - Andrew W. Appel, *Modern Compiler Implementation in ML*, Cambridge University Press: https://www.cambridge.org/core/books/modern-compiler-implementation-in-ml/C2A59C37468AA8AAD0ADDCE080E3CB5D
-  - Keith D. Cooper e Linda Torczon, *Engineering a Compiler*, 2nd edition, Morgan Kaufmann: https://www.sciencedirect.com/science/book/9780120884780
-  - Charles N. Fischer, Ron K. Cytron e Richard J. LeBlanc, *Crafting a Compiler*, Pearson: https://www.pearson.com/en-us/subject-catalog/p/crafting-a-compiler/P200000003253
-  - *Real World OCaml*, capitolo “The Compiler Frontend: Parsing and Type Checking”, esempio pratico di AST sintattico e informazioni del frontend: https://dev.realworldocaml.org/compiler-frontend.html
-  - *The Rust Reference*, fonte aggiornata per il linguaggio Rust: https://doc.rust-lang.org/reference/
+    - Alfred V. Aho, Monica S. Lam, Ravi Sethi e Jeffrey D. Ullman, *Compilers: Principles, Techniques, and Tools*, 2nd edition, Pearson: https://www.pearson.com/en-us/subject-catalog/p/compilers-principles-techniques-and-tools/P200000003472/9780321486813
+    - Andrew W. Appel, *Modern Compiler Implementation in ML*, Cambridge University Press: https://www.cambridge.org/core/books/modern-compiler-implementation-in-ml/C2A59C37468AA8AAD0ADDCE080E3CB5D
+    - Keith D. Cooper e Linda Torczon, *Engineering a Compiler*, 2nd edition, Morgan Kaufmann: https://www.sciencedirect.com/science/book/9780120884780
+    - Charles N. Fischer, Ron K. Cytron e Richard J. LeBlanc, *Crafting a Compiler*, Pearson: https://www.pearson.com/en-us/subject-catalog/p/crafting-a-compiler/P200000003253
+    - *Real World OCaml*, capitolo “The Compiler Frontend: Parsing and Type Checking”, esempio pratico di AST sintattico e informazioni del frontend: https://dev.realworldocaml.org/compiler-frontend.html
+    - *The Rust Reference*, fonte aggiornata per il linguaggio Rust: https://doc.rust-lang.org/reference/
