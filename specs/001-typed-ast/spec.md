@@ -144,7 +144,6 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **SC-005**: Il comportamento accettato o rifiutato dal compilatore resta invariato per la suite esistente, salvo i cambiamenti di accettazione elencati in FR-013. Ogni regola di rifiuto elencata in FR-013 è coperta da almeno un test negativo che verifica il rifiuto e la diagnostica; non sono introdotti altri cambiamenti semantici.
 - **SC-006**: Gli snapshot del printer mostrano ogni decisione di tipo rilevante per operatori, chiamate, assegnamenti e conversioni senza richiedere di ricostruirla da regole implicite o ripetere il controllo semantico.
 - **SC-007**: Per ogni costrutto di controllo supportato, il risultato conserva il nodo tipizzato con le condizioni e i valori restituiti tipizzati e non contiene un grafo di flusso o risultati di raggiungibilità.
-- **SC-008**: Con 1000 livelli di annidamento di istruzioni o espressioni, `check`, la visita e il drop della `TypedUnit` completano senza stack overflow; con 1001 livelli, `check` produce una diagnostica.
 
 ## Assumptions
 
