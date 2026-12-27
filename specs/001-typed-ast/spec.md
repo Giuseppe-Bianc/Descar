@@ -77,13 +77,13 @@ As a compiler maintainer, I want each typed fact to remain linked to its source,
 
 ### Edge Cases
 
-- Promozioni numeriche implicite, cast espliciti e assegnamenti composti devono conservare distinti tipo scritto, tipo originario, tipo effettivo e tipo risultante.
-- Binding omonimi in scope annidati devono mantenere riferimenti non ambigui alla dichiarazione corretta.
-- Array di dimensione fissa, vector e accessi indicizzati devono riportare tipo dell'elemento e informazione sulla dimensione quando definita dalla semantica esistente.
-- Espressioni `void` e `nullptr`, valori nulli e funzioni senza valore di ritorno devono essere rappresentati senza fingere che abbiano un tipo ordinario inferito.
-- Dichiarazioni, riferimenti o tipi non risolti devono produrre diagnostiche con intervalli sorgente; non devono diventare binding validi nel risultato completo.
-- Errori multipli nella stessa unità non devono contaminare un risultato tipizzato valido o interrompere la raccolta delle altre diagnostiche che il type checker già supporta.
-- Se l'AST contiene nodi di errore di parsing, il type checker deve restituire soltanto le diagnostiche supportate con provenienza sorgente e nessun Typed AST per l'intera unità.
+- Implicit numeric promotions, explicit casts, and compound assignments must preserve the written type, original type, effective type, and resulting type as separate values.
+- Identically named bindings in nested scopes must maintain unambiguous references to the correct declaration.
+- Fixed-size arrays, vectors, and indexed accesses must include the element type and size information, when defined by the existing semantics.
+- `void` and `nullptr` expressions, null values, and functions with no return value must be represented without assigning them an inferred ordinary type.
+- Unresolved declarations, references, or types must produce diagnostics with source ranges. They must not become valid bindings in the complete result.
+- Multiple errors in the same compilation unit must not affect a valid typed result or stop the collection of other diagnostics already supported by the type checker.
+- If the AST contains parsing error nodes, the type checker must return only diagnostics supported by source information. It must not return a Typed AST for the entire compilation unit.
 
 ## Requirements *(mandatory)*
 
