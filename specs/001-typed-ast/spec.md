@@ -152,14 +152,14 @@ Explicit casts MUST remain distinguishable from implicit conversions. A conversi
 
 ## Assumptions
 
-- Il feature riguarda esclusivamente i costrutti già supportati dalla grammatica e dalla semantica Descar; non introduce generici, overload, campi, tipi nullable, riferimenti qualificati, trait, borrow checking o nuove regole di inferenza.
-- Il type checker continua a raccogliere più diagnostiche dove già previsto; un'unità con errori non produce un risultato dichiarato completamente tipizzato.
-- "Tipo dettagliato" comprende tipo risolto, origine dichiarata o inferita, binding risolto, regole di operatori, conversioni e intervalli sorgente; non richiede una nuova funzionalità del linguaggio.
-- La compatibilità Rust richiesta è quella del workspace Descar, che usa l'edizione 2024 e la versione stabile supportata dal progetto; la specifica non fissa un numero di release volatile.
-- Le fonti seguenti orientano i confini tra sintassi, semantica e rappresentazioni successive. Servono come riferimenti concettuali e non come schema da copiare:
-    - Alfred V. Aho, Monica S. Lam, Ravi Sethi e Jeffrey D. Ullman, *Compilers: Principles, Techniques, and Tools*, 2nd edition, Pearson: <https://www.pearson.com/en-us/subject-catalog/p/compilers-principles-techniques-and-tools/P200000003472/9780321486813>
+- The feature applies only to constructs already supported by the Descar grammar and semantics. It does not introduce generics, overloading, fields, nullable types, qualified references, traits, borrow checking, or new type inference rules.
+- The type checker continues to collect multiple diagnostics where this is already supported. A compilation unit that contains errors MUST NOT produce a result that is declared to be fully type-checked.
+- "Detailed type information" includes the resolved type, its declared or inferred origin, the resolved binding, operator rules, conversions, and source ranges. It does not require any new language feature.
+- Rust compatibility MUST match the Descar workspace. The workspace uses the Rust 2024 edition and the stable Rust version supported by the project. This specification does not define a specific release number that may become outdated.
+- The following sources define conceptual boundaries between syntax, semantics, and later representations. They serve as conceptual references. They MUST NOT be copied as design specifications:
+    - Alfred V. Aho, Monica S. Lam, Ravi Sethi, and Jeffrey D. Ullman, *Compilers: Principles, Techniques, and Tools*, 2nd edition, Pearson: <https://www.pearson.com/en-us/subject-catalog/p/compilers-principles-techniques-and-tools/P200000003472/9780321486813>
     - Andrew W. Appel, *Modern Compiler Implementation in ML*, Cambridge University Press: <https://www.cambridge.org/core/books/modern-compiler-implementation-in-ml/C2A59C37468AA8AAD0ADDCE080E3CB5D>
-    - Keith D. Cooper e Linda Torczon, *Engineering a Compiler*, 2nd edition, Morgan Kaufmann: <https://www.sciencedirect.com/science/book/9780120884780>
-    - Charles N. Fischer, Ron K. Cytron e Richard J. LeBlanc, *Crafting a Compiler*, Pearson: <https://www.pearson.com/en-us/subject-catalog/p/crafting-a-compiler/P200000003253>
-    - *Real World OCaml*, capitolo “The Compiler Frontend: Parsing and Type Checking”, esempio pratico di AST sintattico e informazioni del frontend: <https://dev.realworldocaml.org/compiler-frontend.html>
-    - *The Rust Reference*, fonte aggiornata per il linguaggio Rust: <https://doc.rust-lang.org/reference/>
+    - Keith D. Cooper and Linda Torczon, *Engineering a Compiler*, 2nd edition, Morgan Kaufmann: <https://www.sciencedirect.com/science/book/9780120884780>
+    - Charles N. Fischer, Ron K. Cytron, and Richard J. LeBlanc, *Crafting a Compiler*, Pearson: <https://www.pearson.com/en-us/subject-catalog/p/crafting-a-compiler/P200000003253>
+    - *Real World OCaml*, chapter “The Compiler Frontend: Parsing and Type Checking”. This chapter provides a practical example of a syntactic AST and frontend information: <https://dev.realworldocaml.org/compiler-frontend.html>
+    - *The Rust Reference*, the current reference for the Rust language: <https://doc.rust-lang.org/reference/>
