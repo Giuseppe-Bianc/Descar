@@ -103,7 +103,8 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **FR-015**: La soluzione MUST restare compatibile con il progetto Descar in Rust 2024 e con la versione stabile di Rust supportata dal workspace al momento della compilazione; MUST NOT richiedere una versione specifica più nuova senza una motivazione nel progetto.
 - **FR-016**: La rappresentazione MUST evitare stati di successo parziale, riferimenti basati soltanto su nomi, duplicazione non necessaria di tabelle semantiche transitorie e mescolanza tra sintassi sorgente e risultati semantici.
 - **FR-017**: Il Typed AST MUST conservare le forme sorgente dei costrutti di controllo supportati e i fatti di tipo delle relative condizioni e dei valori restituiti. MUST NOT includere un grafo di flusso di controllo o fatti di raggiungibilità e analisi di flusso; tali analisi appartengono a una fase successiva.
-- **FR-018**: Il controllo semantico MUST determinare e validare i fatti di tipo e di binding; la costruzione del Typed AST MUST registrarli nel risultato senza richiedere nuove risoluzioni o inferenze; il lowering MUST consumare il Typed AST completo come fase successiva e MUST NOT richiedere l'esecuzione del type checker.
+- **FR-018**: Il controllo semantico MUST determinare e validare i fatti di tipo e di binding; la costruzione del Typed AST MUST registrarli nel risultato senza richiedere nuove risoluzioni o inferenze.
+- **FR-019**: Il Typed AST MUST essere completo rispetto alle fasi successive: MUST contenere tutti i fatti di tipo, binding e conversione necessari a un lowering successivo, senza che questo debba rieseguire il type checker, rileggere l'AST sintattico o consultare le tabelle temporanee di simboli e ambiti. La completezza MUST essere verificata tramite SC-003. L'implementazione o la migrazione del lowering è esplicitamente fuori perimetro per questa feature.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -124,7 +125,7 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - **SC-004**: Per input con errori, ogni diagnostica prodotta identifica una posizione sorgente e nessun albero incompleto viene riportato come unità tipizzata valida.
 - **SC-005**: Il comportamento accettato o rifiutato dal compilatore resta invariato per la suite esistente di programmi e casi semantici; le sole differenze riguardano la disponibilità del risultato tipizzato.
 - **SC-006**: I manutentori possono ispezionare ogni decisione di tipo rilevante per operatori, chiamate, assegnamenti e conversioni senza doverla ricostruire da regole implicite o ripetere il controllo semantico.
-- **SC-007**: Per ogni costrutto di controllo supportato, il risultato conserva il nodo sorgente con le condizioni e i valori restituiti tipizzati e non contiene un grafo di flusso o risultati di raggiungibilità.
+- **SC-007**: Per ogni costrutto di controllo supportato, il risultato tipizzato contiene un nodo tipizzato che preserva la forma del costrutto sorgente, con i fatti di tipo delle relative condizioni e dei valori restituiti; non contiene nodi dell'AST sintattico, grafi di flusso o fatti di raggiungibilità.
 
 ## Assumptions
 
