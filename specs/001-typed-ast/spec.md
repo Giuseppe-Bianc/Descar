@@ -30,7 +30,6 @@
 - Q: Il checker garantisce che ogni percorso restituisca un valore? → A: No. La regola attuale resta invariata, anche per i `return` nei cicli. Una funzione non `void` può raggiungere la fine del corpo; il lowering futuro gestisce il caso con un trap.
 - Q: Come si identificano nodi e dichiarazioni? → A: Con `NodeId` e `DeclId` deterministici a parità di sorgente, validi solo dentro la `TypedUnit` e non stabili dopo modifiche. Ogni binding usa il proprio span. Gli span servono alla diagnostica e non sono chiavi.
 - Q: Quale forma e quale API ha il Typed AST? → A: È immutabile, ha nodi propri e un visitor in sola lettura. I raggruppamenti vengono rimossi, `else-if` è un `If` annidato e `for` resta `For`. Un printer con snapshot test è il consumer che verifica SC-003 e SC-006. Il lowering è lavoro futuro.
-- Q: Quali limiti non funzionali sono verificabili? → A: Annidamento massimo di 1000 livelli per istruzioni ed espressioni: a 1001 si ottiene una diagnostica, a 1000 non si verifica stack overflow in check, visita o drop.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -97,7 +96,6 @@ Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegab
 - Il checker non garantisce che una funzione non `void` restituisca un valore su ogni percorso. Una funzione non `void` può raggiungere la fine del corpo, anche con `return` presenti nei cicli; il lowering futuro gestisce il caso con un trap.
 - `NodeId` e `DeclId` sono deterministici a parità di sorgente e validi solo nella `TypedUnit`; possono cambiare dopo modifiche alla sorgente. Ogni binding porta il proprio span, usato per diagnostica e non come chiave.
 - Il Typed AST è immutabile e attraversabile con un visitor in sola lettura. I raggruppamenti non generano nodi, `else-if` è un `If` annidato e `for` resta `For`.
-- Il limite di annidamento è 1000 livelli per istruzioni ed espressioni: a 1001 il checker produce una diagnostica; a 1000 check, visita e drop non causano stack overflow.
 
 ## Requirements *(mandatory)*
 
