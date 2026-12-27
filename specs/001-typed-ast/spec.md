@@ -12,32 +12,38 @@
 
 ### Session 2026-12-25
 
-- Q: Se il controllo dei tipi rileva errori, cosa deve restituire insieme alle diagnostiche? → A: Solo le diagnostiche; nessun albero tipizzato per l'unità non valida.
-- Q: Quando il type checker riceve un AST recuperato che contiene nodi di errore di parsing, quale risultato deve restituire? → A: Solo le diagnostiche; nessun Typed AST per l'unità con errori di parsing.
+- Q: If the type checker finds errors, what must it return with the diagnostics? → A: It must return only the diagnostics. It must not return a Typed AST for the unit that is not valid.
+- Q: When the type checker gets a recovered AST that contains parse-error nodes, what result must it return? → A: It must return only the diagnostics. It must not return a Typed AST for the unit that has parse errors.
 
 ### Session 2026-12-26
 
-- Q: Il contratto del Typed AST deve coprire solo i costrutti già supportati da Descar, oppure questa feature deve anche introdurre generici, overload, campi, tipi nullable e riferimenti qualificati? → A: Solo i costrutti già supportati; non introdurre semantica per funzionalità non supportate dal linguaggio.
-- Q: Per supportare il recupero dagli errori, dove devono comparire i tipi `Unknown`, non risolti o errati? → A: Solo nello stato interno temporaneo del type checker; nessun Typed AST pubblico per un'unità invalida.
-- Q: Dopo il type checking, come deve restare risolvibile ogni identificatore simbolico univoco nel Typed AST? → A: Con identificatori stabili e dati dichiarativi necessari contenuti nell'unità tipizzata, senza tabelle temporanee di simboli e ambiti.
-- Q: Il Typed AST deve esporre per ogni espressione una categoria di valore, per esempio se rappresenta una destinazione assegnabile o un valore calcolato? → A: Sì; ogni espressione espone una categoria equivalente a L-value/R-value secondo la semantica esistente e le destinazioni indicano anche la scrivibilità.
-- Q: Il Typed AST deve contenere anche un grafo dei percorsi di esecuzione e fatti come la raggiungibilità dei rami, oppure deve mantenere i costrutti sorgente tipizzati e lasciare queste analisi a una fase successiva? → A: Mantenere i costrutti sorgente e i relativi fatti di tipo; demandare grafo di flusso e analisi di raggiungibilità a una fase successiva.
+- Q: Must the Typed AST contract include only the constructs that are in Descar at this time? Or must this feature also add generics, overloads, fields, nullable types, and qualified references? → A: Include only the constructs that are in Descar at this time. Do not add semantics for features that the language does not have.
+- Q: For error recovery, where must `Unknown`, unresolved, or incorrect types occur? → A: Only in the temporary internal state of the type checker. Do not make a public Typed AST for a unit that is not valid.
+- Q: After the type check, how must it stay possible to resolve each unique symbolic identifier in the Typed AST? → A: Use stable identifiers, and put the necessary declaration data in the typed unit. Temporary symbol and scope tables must not be necessary.
+- Q: Must the Typed AST give a value category for each expression, for example, an assignment target or a calculated value? → A: Yes. Each expression shows a category equivalent to L-value/R-value, as the language semantics specify at this time. Each assignment target also shows if a write operation is permitted.
+- Q: Must the Typed AST also contain a graph of execution paths and facts such as branch reachability? Or must it keep the typed source constructs and let a subsequent phase do these analyses? → A: Keep the source constructs and their type facts. A subsequent phase must make the flow graph and do the reachability analysis.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ottenere un programma tipizzato separato (Priority: P1)
 
-Come manutentore del compilatore, voglio che il controllo semantico produca una rappresentazione tipizzata separata dall'albero sintattico, così che il programma originale resti intatto e le fasi successive ricevano un risultato semanticamente verificato.
+I am the maintainer of the compiler. I want the semantic check to make a typed representation that is separate from the syntax tree. Thus, the original program will not change, and the subsequent phases will get a semantically correct result..
 
-**Why this priority**: La separazione è il requisito fondante del feature: senza un risultato distinto il compilatore continuerebbe a mescolare sintassi e semantica.
+**Why this priority**: The separation is the primary requirement of the feature. If there is no separate result, the compiler will continue to mix syntax and semantics.
 
-**Independent Test**: Passare al type checker un programma valido e verificare che produca un albero tipizzato traversabile e che l'albero sintattico in ingresso resti invariato.
+**Independent Test**: Give a valid program to the type checker. Make sure that the type checker makes a typed tree that you can traverse. Make sure that the input syntax tree does not change.
 
 **Acceptance Scenarios**:
 
-1. **Given** un'unità di compilazione valida, **When** il type checker termina senza errori, **Then** restituisce una rappresentazione tipizzata completa e distinta dall'AST sintattico.
-2. **Given** un AST sintattico già costruito, **When** viene prodotto il risultato tipizzato, **Then** nessun nodo o campo di tipizzazione viene aggiunto o modificato nell'AST originale.
-3. **Given** un risultato tipizzato valido, **When** una fase successiva lo attraversa, **Then** può leggere le informazioni semantiche richieste senza rieseguire il type checker.
+1. **Given** a valid compilation unit,
+**When** the type checker completes its analysis without errors,
+**Then** the type checker returns a complete typed representation that is separate from the syntax AST.
+2. **Given** a completed syntax AST,
+**When** the type checker makes the typed result,
+**Then** the type checker does not add or change type nodes or type fields in the original AST.
+3. **Given** a valid typed result,
+**When** a subsequent phase traverses this result,
+**Then** that phase can read the necessary semantic information and does not run the type checker again.
 
 ---
 
