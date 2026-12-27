@@ -63,17 +63,17 @@ I am a compiler maintainer. For each applicable language construct, I must have 
 
 ### User Story 3 - Conservare provenienza e diagnostica (Priority: P2)
 
-Come manutentore del compilatore, voglio che ogni fatto tipizzato resti collegabile alla sorgente e che gli input non validi non siano presentati come programmi completamente tipizzati, così che diagnostica e analisi successive rimangano affidabili.
+As a compiler maintainer, I want each typed fact to remain linked to its source, and invalid inputs to not be reported as fully typed programs, so that diagnostics and later analysis remain reliable.
 
-**Why this priority**: Le informazioni semantiche servono solo se possono essere ricondotte alla sorgente e se un risultato incompleto non viene scambiato per un risultato valido.
+**Why this priority:** Semantic information is useful only if it can be traced back to its source and incomplete results are not treated as valid results.
 
-**Independent Test**: Eseguire il type checker su input valido e su input con più errori; verificare provenienza delle sorgenti, mantenimento degli errori e assenza di un risultato dichiarato valido nel secondo caso.
+**Independent Test:** Run the type checker on valid input and on input with multiple errors. Verify that source information is preserved, all errors are retained, and the second case is not reported as a valid result.
 
 **Acceptance Scenarios**:
 
-1. **Given** un nodo tipizzato, **When** viene segnalato o ispezionato, **Then** il suo intervallo sorgente identifica il costrutto corrispondente nell'input originale.
-2. **Given** un programma con errori di tipo, **When** il type checker lo analizza, **Then** raccoglie le diagnostiche supportate e non restituisce alcun albero tipizzato per l'unità non valida.
-3. **Given** un AST recuperato dopo errori di parsing, **When** il type checker lo riceve, **Then** restituisce soltanto le diagnostiche con la relativa provenienza sorgente e nessun Typed AST per l'unità.
+1. **Given** a typed node, **When** it is reported or inspected, **Then** its source range identifies the corresponding construct in the original input.
+2. **Given** a program with type errors, **When** the type checker analyses it, **Then** it collects the supported diagnostics and returns no Typed AST for the invalid unit.
+3. **Given** an AST recovered after parsing errors, **When** the type checker receives it, **Then** it returns only diagnostics with their source information and no Typed AST for the unit.
 
 ### Edge Cases
 
