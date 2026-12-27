@@ -35,32 +35,29 @@ I am the maintainer of the compiler. I want the semantic check to make a typed r
 
 **Acceptance Scenarios**:
 
-1. **Given** a valid compilation unit,
-**When** the type checker completes its analysis without errors,
+1. **Given** a valid compilation unit, **When** the type checker completes its analysis without errors,
 **Then** the type checker returns a complete typed representation that is separate from the syntax AST.
-2. **Given** a completed syntax AST,
-**When** the type checker makes the typed result,
+2. **Given** a completed syntax AST, **When** the type checker makes the typed result,
 **Then** the type checker does not add or change type nodes or type fields in the original AST.
-3. **Given** a valid typed result,
-**When** a subsequent phase traverses this result,
+3. **Given** a valid typed result, **When** a subsequent phase traverses this result,
 **Then** that phase can read the necessary semantic information and does not run the type checker again.
 
 ---
 
 ### User Story 2 - Consultare informazioni di tipo complete (Priority: P1)
 
-Come manutentore del compilatore, voglio poter consultare tipo risolto, origine del tipo, binding e conversioni per ogni costrutto pertinente, così che le fasi successive non debbano ricostruire decisioni già prese dal controllo semantico.
+I am a compiler maintainer. For each applicable language construct, I must have access to the resolved type, the type origin, the binding, and the conversions. With this data, the subsequent compiler phases do not have to make the decisions of the semantic check again.
 
-**Why this priority**: Un albero separato ma privo dei fatti semantici rilevanti non riduce la duplicazione e può portare a decisioni incoerenti nelle fasi successive.
+**Why this priority**: A separate tree without the applicable semantic facts does not decrease duplication. It can also cause the subsequent phases to make decisions that do not agree with each other.
 
-**Independent Test**: Tipizzare programmi rappresentativi con dichiarazioni, scope, operatori, chiamate, array, vector e cast; verificare i fatti semantici e le conversioni su ciascun nodo interessato.
+**Independent Test**: Do a type check of typical programs that contain declarations, scopes, operators, function calls, arrays, vectors, and type casts; Make sure that the semantic facts and the conversions are correct on each applicable node.
 
 **Acceptance Scenarios**:
 
-1. **Given** un'espressione valida, **When** viene visitata nel risultato tipizzato, **Then** il suo tipo risolto è disponibile senza un campo di tipo assente, sconosciuto o da inferire nuovamente.
-2. **Given** una variabile o funzione referenziata, **When** una fase successiva visita il riferimento, **Then** può distinguere la dichiarazione risolta da altri binding omonimi e leggere il tipo e la mutabilità applicabili.
-3. **Given** un'espressione con promozione numerica o cast, **When** una fase successiva ne consulta la semantica, **Then** può distinguere i tipi sorgente ed effettivi, la conversione applicata e il tipo risultante.
-4. **Given** una chiamata valida, **When** viene visitata, **Then** sono disponibili firma risolta, tipo atteso e tipo effettivo degli argomenti e tipo di ritorno.
+1. **Given** a valid expression, **When** the expression is visited in the typed result, **Then** its resolved type is available, with no missing, unknown, or inferred-again type field.
+2. **Given** a referenced variable or function, **When** a later phase visits the reference, **Then** it can identify the resolved declaration from other bindings with the same name and read the applicable type and mutability.
+3. **Given** an expression with a numeric promotion or cast, **When** a later phase checks its semantics, **Then** it can identify the source types, the effective types, the conversion applied, and the resulting type.
+4. **Given** a valid call, **When** the call is visited, **Then** the resolved signature, the expected and actual argument types, and the return type are available.
 
 ---
 
