@@ -131,24 +131,24 @@ Explicit casts MUST remain distinguishable from implicit conversions. A conversi
 
 ### Key Entities *(include if feature involves data)*
 
-- **Unità di compilazione tipizzata**: risultato completo del controllo semantico, ordinato e traversabile senza modificare l'unità sintattica sorgente.
-- **Nodo tipizzato**: dichiarazione, istruzione o espressione con forma semantica verificata e provenienza sorgente.
-- **Tipo risolto**: tipo concreto assegnato dopo risoluzione e inferenza, distinto dalla forma scritta nella sorgente.
-- **Binding risolto**: identità della dichiarazione di variabile, funzione o tipo a cui un riferimento si collega, inclusi tipo e proprietà di accesso pertinenti.
-- **Conversione**: decisione semantica registrata che collega il tipo sorgente al tipo di destinazione, con kind esplicito e distinguibile (cast scritti vs conversioni implicite) e intervallo sorgente, conforme a FR-008.
-- **Diagnostica semantica**: errore riportato dal type checker con messaggio e intervallo sorgente, non parte di un risultato tipizzato dichiarato valido.
+- **Typed Compilation Unit**: Complete result of semantic analysis. It is ordered and can be traversed without changing the source syntax unit.
+- **Typed Node**: Declaration, statement, or expression with a verified semantic structure and source location.
+- **Resolved Type**: Concrete type assigned after type resolution and inference. It is distinct from the type written in the source code.
+- **Resolved Binding**: Identity of the variable, function, or type declaration linked to a reference. It includes the relevant type and access properties.
+- **Conversion**: Recorded semantic decision that links a source type to a target type. It has an explicit and distinct kind for written casts and implicit conversions, and a source range, in accordance with FR-008.
+- **Semantic Diagnostic**: Error reported by the type checker. It includes a message and a source range. It is not part of a typed result that is declared valid.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Il 100% delle espressioni presenti in unità valide supportate dal parser ha un tipo risolto consultabile nel risultato tipizzato.
-- **SC-002**: Il 100% dei riferimenti a variabili, funzioni e tipi nel risultato valido è associato al binding corretto, anche in presenza di nomi omonimi in scope diversi.
-- **SC-003**: Un consumer successivo può leggere tipi, binding e conversioni dal risultato tipizzato senza ripassare l'AST sintattico né ripetere la risoluzione dei nomi o l'inferenza.
-- **SC-004**: Per input con errori, ogni diagnostica prodotta identifica una posizione sorgente e nessun albero incompleto viene riportato come unità tipizzata valida.
-- **SC-005**: Il comportamento accettato o rifiutato dal compilatore resta invariato per la suite esistente di programmi e casi semantici; le sole differenze riguardano la disponibilità del risultato tipizzato.
-- **SC-006**: I manutentori possono ispezionare ogni decisione di tipo rilevante per operatori, chiamate, assegnamenti e conversioni senza doverla ricostruire da regole implicite o ripetere il controllo semantico.
-- **SC-007**: Per ogni costrutto di controllo supportato, il risultato tipizzato contiene un nodo tipizzato che preserva la forma del costrutto sorgente, con i fatti di tipo delle relative condizioni e dei valori restituiti; non contiene nodi dell'AST sintattico, grafi di flusso o fatti di raggiungibilità.
+- **SC-001**: 100% of expressions in valid units supported by the parser have a resolved type that can be accessed in the typed result.
+- **SC-002**: 100% of references to variables, functions, and types in a valid result are linked to the correct binding, including when names are identical in different scopes.
+- **SC-003**: A downstream consumer can access types, bindings, and conversions from the typed result without parsing the syntax AST again or repeating name resolution or type inference.
+- **SC-004**: For input with errors, each diagnostic identifies a source location. No incomplete tree is reported as a valid typed unit.
+- **SC-005**: The compiler keeps the same accept or reject behavior for the existing test suite of programs and semantic cases. The only changes concern the availability of the typed result.
+- **SC-006**: Maintainers can inspect each relevant type decision for operators, function calls, assignments, and conversions. They do not need to reconstruct these decisions from implicit rules or repeat semantic checks.
+- **SC-007**: For each supported control-flow construct, the typed result contains a typed node that preserves the structure of the source construct. This node contains type information for its conditions and returned values. It does not contain syntax AST nodes, control-flow graphs, or reachability information.
 
 ## Assumptions
 
