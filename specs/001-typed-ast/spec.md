@@ -26,6 +26,7 @@
 ### Session 2026-12-28
 
 - Q: Must this feature preserve the parser's existing behavior? → A: Yes. Keep the parser's current behavior unchanged, including accepted syntax, syntax AST structure, and parse-error reporting and recovery.
+- Q: Should the Typed AST change source-level binding visibility to support function references before declaration and mutual recursion? → A: No. Preserve current binding behavior; declaration data must be available to later phases for references that existing semantics resolve, but this feature must not make previously invalid references valid.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -106,7 +107,7 @@ As a compiler maintainer, I want each typed fact to remain linked to its source,
     - Mutability or writability, where applicable.
     - Source range of the declaration, when it has a source declaration. A built-in or opaque custom type identity without a source declaration has no declaration range; each use MUST retain its source range under FR-011.
 For functions, the data MUST also include the resolved signature (parameter types and return type).
-This data MUST also be available for declarations that appear after the use in the traversal order (use-before-declaration and mutual recursion).
+The typed unit MUST contain declaration data for every binding referenced in a successful result, whether the corresponding declaration record is stored before or after the reference node in the typed unit. This requirement concerns output availability only; it MUST NOT change current source-order binding visibility or make previously invalid use-before-declaration or mutual-recursion patterns valid.
 Built-in types and functions MUST have reserved identities in the same identifier space. Their declaration data MUST also be available.
 The text name alone MUST NOT be the only data used to resolve a binding.
 - **FR-007**: Each function and call MUST make the following information available for inspection: the resolved signature, parameter types, return type, and called binding. For each argument, the call MUST record:
