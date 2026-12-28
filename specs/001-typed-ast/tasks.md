@@ -30,13 +30,16 @@ description: "Actionable implementation tasks for the independent Typed AST feat
 
 **Purpose**: Establish parser status and owned semantic primitives required by all user stories.
 
-- [ ] T002 Add regression coverage for the additive parser result API, recovery metadata, and unchanged legacy `parse()` results in `crates/descar-core/tests/parser_tests.rs`.
-- [ ] T003 Add `ParserResult` and explicit recovery metadata to `crates/descar-core/src/syntax/parser.rs`, preserving the existing `JsavParser::parse()` tuple API and parser behavior.
-- [ ] T004 Define deterministic `BindingId` and `SyntaxNodeId` types in `crates/descar-core/src/semantic/typed_ast/ids.rs`.
-- [ ] T005 Define syntax-independent `ResolvedType`, `TypedArraySize`, and `TypeOrigin` in `crates/descar-core/src/semantic/typed_ast/types.rs`, including opaque nominal types, arrays, vectors, `void`, and `nullptr`.
-- [ ] T006 Define typed binding kinds, declaration records, and resolved function signatures in `crates/descar-core/src/semantic/typed_ast/bindings.rs` using the IDs and resolved types from `crates/descar-core/src/semantic/typed_ast/ids.rs` and `crates/descar-core/src/semantic/typed_ast/types.rs`.
+- [ ] T002 Add parser-result tests for a successful parse, a recovered parse, recovery status, and unchanged legacy parse output in crates/descar-core/tests/parser_tests.rs.
+- [ ] T003 Add the ParserResult data type and an additive result-returning parser entry point in crates/descar-core/src/syntax/parser.rs.
+- [ ] T004 Set recovery metadata at each parser recovery path in crates/descar-core/src/syntax/parser.rs; do not infer recovery by inspecting nullptr expressions.
+- [ ] T005 Keep JsavParser::parse() returning its existing CompilationUnit and diagnostics tuple by delegating to the new result API in crates/descar-core/src/syntax/parser.rs.
+- [ ] T006 Define BindingId and SyntaxNodeId newtypes with deterministic ordering and reserved identity support in crates/descar-core/src/semantic/typed_ast/ids.rs.
+- [ ] T007 Define syntax-independent primitive, opaque nominal, void, and nullptr ResolvedType variants in crates/descar-core/src/semantic/typed_ast/types.rs.
+- [ ] T008 Define array and vector ResolvedType variants, TypedArraySize, and TypeOrigin in crates/descar-core/src/semantic/typed_ast/types.rs.
+- [ ] T009 Define BindingKind, binding declaration records, and resolved function signatures in crates/descar-core/src/semantic/typed_ast/bindings.rs using ids.rs and types.rs.
 
-**Checkpoint**: Parser status and owned type/binding primitives are available without changing semantic acceptance rules.
+**Checkpoint**: Parser status and typed semantic primitives are available without changing parser or type-checker acceptance rules.
 
 ---
 
@@ -44,20 +47,25 @@ description: "Actionable implementation tasks for the independent Typed AST feat
 
 **Goal**: Return a traversable, independently owned typed representation for valid source while leaving the syntax AST unchanged.
 
-**Independent Test**: Analyze a valid compilation unit, traverse the returned typed declarations and expressions, and verify the input syntax AST is unchanged and no typed node contains or points to a syntax AST node.
+**Independent Test**: Analyze a valid compilation unit, traverse its typed declarations and expressions, and verify that the input syntax AST is unchanged and no typed node contains or points to a syntax AST node.
 
 ### Tests for User Story 1
 
-- [ ] T007 [US1] Add a valid-program test for typed-result traversal, separation from the syntax AST, and unchanged input AST in `crates/descar-core/tests/typed_ast_tests.rs`.
+- [ ] T010 [US1] Add a valid-program test that checks successful analysis, typed-tree traversal, and equality of the syntax AST before and after analysis in crates/descar-core/tests/typed_ast_tests.rs.
 
 ### Implementation for User Story 1
 
-- [ ] T008 [P] [US1] Define owned typed declaration and statement variants for every current parser statement, including functions, main, blocks, branches, loops, and returns, in `crates/descar-core/src/semantic/typed_ast/statements.rs`.
-- [ ] T009 [P] [US1] Define owned typed expression variants for every current parser expression, including grouping, literals, operators, casts, arrays, variables, assignments, calls, and indexing, in `crates/descar-core/src/semantic/typed_ast/expressions.rs`.
-- [ ] T010 [US1] Define and export `TypedCompilationUnit`, ordered top-level typed nodes, and public typed AST module APIs in `crates/descar-core/src/semantic/typed_ast/mod.rs`.
-- [ ] T011 [US1] Add `TypeChecker::analyze` and build every typed statement and expression during the existing semantic traversal in `crates/descar-core/src/semantic/type_checker.rs`; keep `TypeChecker::check(&[Stmt])` as a compatibility entry point through the shared analysis implementation.
+- [ ] T011 [P] [US1] Define owned typed variable, parameter, function, and main declaration records in crates/descar-core/src/semantic/typed_ast/statements.rs.
+- [ ] T012 [P] [US1] Define owned typed expression-statement, block, if/else, while, for, return, break, and continue variants in crates/descar-core/src/semantic/typed_ast/statements.rs.
+- [ ] T013 [P] [US1] Define owned typed literal, variable-reference, grouping, and array-literal variants in crates/descar-core/src/semantic/typed_ast/expressions.rs.
+- [ ] T014 [P] [US1] Define owned typed unary, binary, cast, assignment, call, and array-access variants in crates/descar-core/src/semantic/typed_ast/expressions.rs.
+- [ ] T015 [US1] Define TypedCompilationUnit with ordered typed top-level nodes and export the public typed AST modules in crates/descar-core/src/semantic/typed_ast/mod.rs.
+- [ ] T016 [US1] Add TypeChecker::analyze(&ParserResult) and a shared internal analysis entry point; retain TypeChecker::check(&[Stmt]) through that shared implementation in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T017 [US1] Build typed variable, parameter, function, and main declaration nodes from the existing declaration traversal in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T018 [US1] Build a typed node for every expression form from its existing semantic visitor in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T019 [US1] Build typed statement and control-flow nodes in parser child order, preserving else-if chains and separate for-loop components, in crates/descar-core/src/semantic/type_checker.rs.
 
-**Checkpoint**: A valid syntax unit produces a separate, traversable typed tree, and legacy type-check callers still use the same semantic rules.
+**Checkpoint**: A valid syntax unit produces a separate, traversable typed tree, and legacy type-check callers use the same semantic rules.
 
 ---
 
@@ -69,18 +77,26 @@ description: "Actionable implementation tasks for the independent Typed AST feat
 
 ### Tests for User Story 2
 
-- [ ] T012 [US2] Add typed-result assertions for declaration type origins, expression types/value categories, shadowed binding identities, calls, conversions, arrays, vectors, and element access in `crates/descar-core/tests/typed_ast_tests.rs`.
+- [ ] T020 [US2] Add assertions for declaration type origin, expression resolved type, and L-value/R-value category in crates/descar-core/tests/typed_ast_tests.rs.
+- [ ] T021 [US2] Add assertions for shadowed binding identities, operator and cast conversions, per-argument call facts, array/vector types, and element access in crates/descar-core/tests/typed_ast_tests.rs.
 
 ### Implementation for User Story 2
 
-- [ ] T013 [US2] Add concrete resolved type, value category, written/inferred/resolved declaration type, and type-origin fields to the typed nodes in `crates/descar-core/src/semantic/typed_ast/expressions.rs` and `crates/descar-core/src/semantic/typed_ast/statements.rs`.
-- [ ] T014 [US2] Assign deterministic binding identities during the existing source-order traversal and emit declaration records for referenced variables, parameters, functions, built-ins, and opaque custom types in `crates/descar-core/src/semantic/type_checker.rs` and `crates/descar-core/src/semantic/typed_ast/bindings.rs`.
-- [ ] T015 [US2] Record resolved unary/binary operators, operand/effective/result types, explicit casts, and changed-type implicit promotions as conversion facts in `crates/descar-core/src/semantic/typed_ast/expressions.rs` and `crates/descar-core/src/semantic/type_checker.rs`.
-- [ ] T016 [US2] Record assignment target/value types and categories, target writability, and compound-assignment operation/conversion facts without desugaring in `crates/descar-core/src/semantic/typed_ast/expressions.rs` and `crates/descar-core/src/semantic/type_checker.rs`.
-- [ ] T017 [US2] Record each function's resolved signature and each call's binding, return type, and per-argument expected type, actual type, and argument-to-parameter conversion in `crates/descar-core/src/semantic/typed_ast/bindings.rs`, `crates/descar-core/src/semantic/typed_ast/expressions.rs`, and `crates/descar-core/src/semantic/type_checker.rs`.
-- [ ] T018 [US2] Record array/vector element types, resolved array sizes when available, and indexed-expression element types without adding constant evaluation in `crates/descar-core/src/semantic/typed_ast/types.rs`, `crates/descar-core/src/semantic/typed_ast/expressions.rs`, and `crates/descar-core/src/semantic/type_checker.rs`.
+- [ ] T022 [US2] Add a concrete ResolvedType and ValueCategory to every typed value expression, with a separate function-binding reference form for call callees, in crates/descar-core/src/semantic/typed_ast/expressions.rs.
+- [ ] T023 [US2] Store written, inferred, and resolved types plus TypeOrigin on typed variable, parameter, and function declarations in crates/descar-core/src/semantic/typed_ast/statements.rs.
+- [ ] T024 [US2] Assign deterministic BindingIds to variables and parameters and attach the resolved IDs to declaration records and variable references in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T025 [US2] Assign function, built-in, and opaque custom-type identities and emit their declaration data in crates/descar-core/src/semantic/type_checker.rs and crates/descar-core/src/semantic/typed_ast/bindings.rs.
+- [ ] T026 [US2] Record the resolved unary or binary operator, operand types, effective types, and result type on operation nodes in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T027 [US2] Record each written cast and its explicit-cast conversion kind with source and destination types in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T028 [US2] Record changed-type numeric promotions and required null conversions as distinct conversion facts; omit identity conversions in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T029 [US2] Record assignment target and value types/categories and target writability on assignment nodes in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T030 [US2] Record the resolved operation and conversions inside one compound-assignment node without desugaring it in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T031 [US2] Store resolved function signatures and link each call node to its function binding and return type in crates/descar-core/src/semantic/typed_ast/bindings.rs, crates/descar-core/src/semantic/typed_ast/expressions.rs, and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T032 [US2] Store each call argument's expected parameter type, actual type, and argument-to-parameter conversion in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T033 [US2] Populate array/vector element types and typed array sizes when the existing semantics resolve a size, without adding constant evaluation, in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T034 [US2] Populate the resolved element type for each array-access expression in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
 
-**Checkpoint**: Successful typed nodes expose concrete semantic facts and stable declaration data, including all current conversion and collection cases.
+**Checkpoint**: Successful typed nodes expose concrete semantic facts and stable declaration data for every supported expression and declaration form.
 
 ---
 
@@ -92,13 +108,19 @@ description: "Actionable implementation tasks for the independent Typed AST feat
 
 ### Tests for User Story 3
 
-- [ ] T019 [US3] Add tests for multiple semantic errors, recovered parser input, inconsistent recovery metadata, source mapping, and CLI diagnostic combination in `crates/descar-core/tests/typed_ast_tests.rs` and `crates/descar/tests/typed_frontend.rs`.
+- [ ] T035 [P] [US3] Add tests proving that multiple semantic errors produce diagnostics without a TypedCompilationUnit in crates/descar-core/tests/typed_ast_tests.rs.
+- [ ] T036 [US3] Add tests that recovered syntax and inconsistent parser recovery metadata produce failure without a TypedCompilationUnit in crates/descar-core/tests/typed_ast_tests.rs.
+- [ ] T037 [P] [US3] Add a frontend test for parser and semantic diagnostic aggregation without duplicates in crates/descar/tests/typed_frontend.rs.
 
 ### Implementation for User Story 3
 
-- [ ] T020 [US3] Add `TypeCheckOutcome` success/failure states and make analysis continue on recovered syntax, collect supported semantic diagnostics, reject parser-error status, detect recovery nodes, and discard candidate typed output on any error in `crates/descar-core/src/semantic/type_checker.rs`.
-- [ ] T021 [US3] Give every typed node a deterministic syntax-node mapping and existing `SourceSpan`, and make synthetic conversion facts inherit and mark the originating node/span in `crates/descar-core/src/semantic/typed_ast/ids.rs`, `crates/descar-core/src/semantic/typed_ast/expressions.rs`, and `crates/descar-core/src/semantic/typed_ast/statements.rs`.
-- [ ] T022 [US3] Pass `ParserResult` into typed semantic analysis even after parser diagnostics, combine parser and semantic diagnostics once, and expose a typed unit only on complete success in `crates/descar/src/main.rs`.
+- [ ] T038 [US3] Make TypeCheckOutcome return only diagnostics when parser status or semantic analysis is invalid, discarding any candidate typed unit in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T039 [US3] Continue semantic analysis on recovered syntax to collect supported semantic diagnostics without copying parser diagnostics into the type-check outcome in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T040 [US3] Detect recovered syntax nodes even when ParserResult reports no recovery and emit a source-located inconsistency diagnostic in crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T041 [US3] Assign every typed node a deterministic SyntaxNodeId and existing SourceSpan through a total source-node mapping in crates/descar-core/src/semantic/typed_ast/ids.rs, crates/descar-core/src/semantic/typed_ast/statements.rs, and crates/descar-core/src/semantic/typed_ast/expressions.rs.
+- [ ] T042 [US3] Mark synthetic conversion facts and copy their originating expression's SyntaxNodeId and SourceSpan in crates/descar-core/src/semantic/typed_ast/expressions.rs and crates/descar-core/src/semantic/type_checker.rs.
+- [ ] T043 [US3] Switch the executable frontend to the result-returning parser API and pass ParserResult to TypeChecker::analyze in crates/descar/src/main.rs.
+- [ ] T044 [US3] Combine parser and semantic diagnostics once and expose the typed unit only on complete frontend success in crates/descar/src/main.rs.
 
 **Checkpoint**: Invalid inputs produce diagnostics only, while successful typed facts map deterministically back to source constructs.
 
@@ -108,9 +130,10 @@ description: "Actionable implementation tasks for the independent Typed AST feat
 
 **Purpose**: Measure the cost of typed generation and validate the feature against the documented workspace checks.
 
-- [ ] T023 Update `crates/descar-core/benches/frontend.rs` to measure typed analysis alongside existing type-checker and end-to-end workloads, retaining large-program and 10,000-declaration cases.
-- [ ] T024 Run the updated frontend benchmark and compare results with the captured baseline in `specs/001-typed-ast/performance-results.md`, recording machine and toolchain details without adding an unsupported performance threshold.
-- [ ] T025 Run the parser, type-checker, typed AST, formatting, workspace check, workspace test, and Clippy commands from `specs/001-typed-ast/quickstart.md` and resolve regressions in the affected source or test files.
+- [ ] T045 Update crates/descar-core/benches/frontend.rs to measure TypeChecker::analyze separately from the legacy checker and end-to-end frontend.
+- [ ] T046 Keep the existing large-program and 10,000-declaration workloads and include nested-expression typed-analysis coverage in crates/descar-core/benches/frontend.rs.
+- [ ] T047 Run the updated frontend benchmark and compare it with the baseline in specs/001-typed-ast/performance-results.md, recording machine and toolchain details without setting an unsupported threshold.
+- [ ] T048 Run the focused and workspace validation commands listed in specs/001-typed-ast/quickstart.md and resolve regressions in the affected source or test files.
 
 ---
 
@@ -133,22 +156,22 @@ description: "Actionable implementation tasks for the independent Typed AST feat
 
 ### Within Each User Story
 
-- Write the story's regression tests before its implementation tasks.
-- In US1, statement and expression node definitions can be implemented in parallel; the root module follows both, then the shared semantic traversal populates the model.
-- In US2, implement semantic fields and binding identities before recording operators, assignments, calls, and collection facts.
-- In US3, implement failure outcomes and source mapping before wiring the frontend to the result API.
+- Write each story's regression tests before its implementation tasks.
+- In US1, typed declaration/statement model work and typed expression model work start in parallel; the second task for each model file follows the first. The root module and analyzer follow both model branches.
+- In US2, add type and category fields before binding and operation facts; implement compound assignments after ordinary assignment facts and call argument facts after signatures.
+- In US3, write core and frontend failure tests before implementation; then implement failure behavior, source mapping, and frontend composition in dependency order.
 
 ### Parallel Opportunities
 
-- **US1**: T008 and T009 can run in parallel because they define independent files after foundational types exist.
-- **US2**: No implementation tasks are marked parallel because they extend shared typed-node and checker files and depend on prior semantic fields.
-- **US3**: No implementation tasks are marked parallel because outcome, mapping, and frontend integration depend on the same analysis result contract.
+- **US1**: T011 and T013 can start together. After both finish, T012 and T014 can run together.
+- **US3**: T035 and T037 can start together because they edit different test files. T036 follows T035 and can run alongside T037.
+- Other tasks share implementation files or depend on earlier tasks and are intentionally sequential.
 
 ## Parallel Example: User Story 1
 
 ```text
-Task: "Define owned typed declaration and statement variants in crates/descar-core/src/semantic/typed_ast/statements.rs"
-Task: "Define owned typed expression variants in crates/descar-core/src/semantic/typed_ast/expressions.rs"
+Task: Define typed variable, parameter, function, and main declaration records in crates/descar-core/src/semantic/typed_ast/statements.rs  
+Task: Define typed literal, variable-reference, grouping, and array-literal variants in crates/descar-core/src/semantic/typed_ast/expressions.rs
 ```
 
 ## Implementation Strategy
