@@ -81,7 +81,7 @@ As a compiler maintainer, I want each typed fact to remain linked to its source,
 - Identically named bindings in nested scopes must maintain unambiguous references to the correct declaration.
 - Fixed-size arrays, vectors, and indexed accesses must include the element type and size information, when defined by the existing semantics.
 - `void` and `nullptr` expressions, null values, and functions with no return value must be represented without assigning them an inferred ordinary type.
-- Unresolved declarations, references, or types must produce diagnostics with source ranges. They must not become valid bindings in the complete result.
+- Unresolved declarations and variable or function references must produce diagnostics with source ranges; they must not become valid bindings in the complete result. A custom type name accepted without a source declaration by the existing semantics (for example, `Record`) is not unresolved and MUST be represented and linked to an opaque type identity as specified in FR-006.
 - Multiple errors in the same compilation unit must not affect a valid typed result or stop the collection of other diagnostics already supported by the type checker.
 - If the AST contains parsing error nodes, the type checker must return only diagnostics supported by source information. It must not return a Typed AST for the entire compilation unit.
 
@@ -92,15 +92,15 @@ As a compiler maintainer, I want each typed fact to remain linked to its source,
 - **FR-001**: The type checker MUST generate a standalone typed representation for each compilation unit that passes semantic analysis.
 - **FR-002**: The typed representation MUST have its own nodes and semantic information. It MUST NOT contain nodes from the syntax AST or require optional type fields to be added to the syntax AST.
 - **FR-003**: The typed representation MUST support every declaration, statement, expression, and type form currently accepted by the parser. This includes declarations and references, functions, control flow, operators, assignments, function calls, casts, arrays, and vectors.
-- **FR-004**: Each expression in the complete typed representation MUST provide its resolved and concrete type and its value category, according to the language semantics (equivalent to L-value/R-value). This requirement applies to literals, intermediate nodes, and operation results. No valid node MUST require further type inference.
+- **FR-004**: Each expression in the complete typed representation MUST provide its resolved and concrete type and its value category, according to the language semantics (equivalent to L-value/R-value). This requirement applies to literals, intermediate nodes, and operation results. A variable expression used solely as a function-call callee is a function-binding reference, not a value expression, and is exempt from a standalone expression type and value category; it MUST expose the resolved function binding and signature required by FR-006 and FR-007. The enclosing call expression MUST have its resolved return type and value category. No valid node MUST require further type inference.
 - **FR-005**: Each typed declaration MUST distinguish between the type declared in the source, the inferred type, and the actual type after resolution and normalization, where applicable. It MUST also make the origin of the type information available for inspection.
-- **FR-006**: Each use of a variable, function or type MUST link to the resolved declaration through a stable and unambiguous symbol identity. The identity MUST be stable within the typed unit and deterministic for a given input (same input → same identifiers). No stability is required across different units or across executions with different inputs. The typed unit MUST contain the minimum declaration data that is necessary to interpret each referenced declaration without access to the type checker's temporary symbol and scope tables. This data MUST include:
+- **FR-006**: Each use of a variable, function, or type MUST link to a stable and unambiguous semantic identity. Variable and function uses MUST link to the resolved declaration through that identity. Custom type names accepted without a source declaration by the existing semantics (for example, `Record`) MUST retain their name as an opaque nominal type and link to an opaque custom-type identity in the typed unit. All uses of the same custom type name in a unit MUST share an identity; distinct custom type names MUST have distinct identities. This identity is typed-result metadata only: it MUST NOT imply a source declaration or change the existing type compatibility or binding behavior (FR-013). The identity MUST be stable within the typed unit and deterministic for a given input (same input → same identifiers). No stability is required across different units or across executions with different inputs. The typed unit MUST contain the minimum declaration data that is necessary to interpret each referenced declaration or opaque type identity without access to the type checker's temporary symbol and scope tables. This data MUST include:
     - Identity.
     - Kind (variable, function or type).
     - Name.
     - Resolved type.
     - Mutability or writability, where applicable.
-    - Source range of the declaration.
+    - Source range of the declaration, when it has a source declaration. A built-in or opaque custom type identity without a source declaration has no declaration range; each use MUST retain its source range under FR-011.
 For functions, the data MUST also include the resolved signature (parameter types and return type).
 This data MUST also be available for declarations that appear after the use in the traversal order (use-before-declaration and mutual recursion).
 Built-in types and functions MUST have reserved identities in the same identifier space. Their declaration data MUST also be available.
@@ -142,8 +142,8 @@ Explicit casts MUST remain distinguishable from implicit conversions. A conversi
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of expressions in valid units supported by the parser have a resolved type that can be accessed in the typed result.
-- **SC-002**: 100% of references to variables, functions, and types in a valid result are linked to the correct binding, including when names are identical in different scopes.
+- **SC-001**: 100% of value expressions in valid units supported by the parser have a resolved type that can be accessed in the typed result. Variable expression nodes used solely as function-call callees are excluded; their function binding and signature are accessible as required by FR-006 and FR-007.
+- **SC-002**: 100% of variable and function references in a valid result are linked to the correct declaration binding, including when names are identical in different scopes. Every accepted custom type use is linked to the unit-level opaque identity for its name as specified in FR-006.
 - **SC-003**: A downstream consumer can access types, bindings, and conversions from the typed result without parsing the syntax AST again or repeating name resolution or type inference.
 - **SC-004**: For input with errors, each diagnostic identifies a source location. No incomplete tree is reported as a valid typed unit.
 - **SC-005**: The compiler keeps the same accept or reject behavior for the existing test suite of programs and semantic cases. The only changes concern the availability of the typed result.
