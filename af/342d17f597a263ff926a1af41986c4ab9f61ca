@@ -1,0 +1,34 @@
+specs/001-typed-ast/plan.md
+  h_361662506da91f 1-94
+specs/001-typed-ast/contracts/type-checker-api.md
+  s_80e2048486e26f::t_134cbe02e690e3 1-48
+specs/001-typed-ast/data-model.md
+  s_80e2048486e26f::t_8bf4b0a72f1876 1-77
+specs/001-typed-ast/quickstart.md
+  s_80e2048486e26f::t_09c9307b06b161 1-54
+specs/001-typed-ast/research.md
+  s_80e2048486e26f::t_b7f60e2dd34865 1-83
+specs/001-typed-ast/spec.md
+  s_80e2048486e26f::t_2a33627cc36b33 29,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "af342d17f597a263ff926a1af41986c4ab9f61ca",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_80e2048486e26f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc78-d086-7ae3-8040-683c7a72b534",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
