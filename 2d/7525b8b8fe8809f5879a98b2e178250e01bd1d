@@ -1,0 +1,14 @@
+specs/001-typed-ast/tasks.md
+  h_361662506da91f 33-40,42,50,54,58-66,68,80-81,85-99,111-113,117-123,133-136,159-162,166-168,173-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "2d7525b8b8fe8809f5879a98b2e178250e01bd1d",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
