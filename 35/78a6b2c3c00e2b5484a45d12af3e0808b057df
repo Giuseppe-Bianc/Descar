@@ -1,0 +1,24 @@
+crates/descar-core/tests/typed_ast_tests.rs
+  s_6d0e960abe8e2b::t_d5eb1e00c89806 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "3578a6b2c3c00e2b5484a45d12af3e0808b057df",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_6d0e960abe8e2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c291-3c76-7df0-9762-695533075816",
+        "model": "unknown"
+      },
+      "human_author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
