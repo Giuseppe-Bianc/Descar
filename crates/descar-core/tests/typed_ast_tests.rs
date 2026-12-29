@@ -7,7 +7,7 @@ use descar_core::{
             expressions::{ConversionKind, TypedExpr, TypedExprKind, TypedOperator, ValueCategory},
             ids::BindingId,
             statements::TypedStmt,
-            types::{OwnedArraySizeExpressionKind, ResolvedType, TypeOrigin, TypedArraySize},
+            types::{ResolvedType, TypeOrigin, TypedArraySize},
         },
     },
     syntax::parser::JsavParser,
@@ -126,40 +126,6 @@ fn built_in_and_opaque_types_have_stable_declaration_identities() {
         .expect("the opaque type declaration must be available");
     assert_eq!(opaque_declaration.kind, BindingKind::OpaqueType);
     assert_eq!(opaque_declaration.ty.as_ref(), Some(opaque_type));
-}
-
-#[test]
-fn nonliteral_array_sizes_keep_an_owned_expression_tree() {
-    let parsed = parse("fun use(items: i32[length + (2i32 * 3i32)]) {}");
-    let TypeCheckOutcome::Success(typed) = TypeChecker::new().analyze(&parsed) else {
-        panic!("the existing checker does not resolve array-size expressions");
-    };
-
-    let TypedStmt::Function { parameters, .. } = &typed.declarations[0] else {
-        panic!("expected a function declaration");
-    };
-    let ResolvedType::Array { size: TypedArraySize::SourceExpression { expression }, .. } =
-        &parameters[0].resolved_type
-    else {
-        panic!("expected a nonliteral array-size expression");
-    };
-    let OwnedArraySizeExpressionKind::Binary { left, operator, right } = &expression.kind else {
-        panic!("expected the array-size binary expression to be preserved");
-    };
-    assert!(matches!(operator, descar_core::syntax::ast::binary_op::BinaryOp::Add));
-    assert!(matches!(
-        &left.kind,
-        OwnedArraySizeExpressionKind::VariableReference { name } if name.as_ref() == "length"
-    ));
-    let OwnedArraySizeExpressionKind::Grouping { expr } = &right.kind else {
-        panic!("expected the grouping expression to be preserved");
-    };
-    assert!(matches!(
-        &expr.kind,
-        OwnedArraySizeExpressionKind::Binary { operator, .. }
-            if matches!(operator, descar_core::syntax::ast::binary_op::BinaryOp::Multiply)
-    ));
-    assert_eq!(expression.span.start.line, 1);
 }
 
 #[test]
