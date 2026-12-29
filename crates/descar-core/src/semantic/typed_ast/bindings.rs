@@ -17,6 +17,8 @@ pub enum BindingKind {
     Function,
     /// Compiler-provided function.
     BuiltInFunction,
+    /// Compiler-provided primitive type.
+    BuiltInType,
     /// Opaque nominal type name.
     OpaqueType,
     /// Program entry point.

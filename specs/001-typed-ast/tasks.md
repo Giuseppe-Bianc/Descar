@@ -188,3 +188,9 @@ Task: Define typed literal, variable-reference, grouping, and array-literal vari
 2. Add complete semantic facts and stable binding records in US2.
 3. Add source-linked diagnostics and parser/CLI failure integration in US3.
 4. Measure the updated frontend and run the documented workspace validation in Polish.
+
+## Phase 7: Convergence
+
+- [X] T049 Build typed nodes from the semantic visitor's recorded facts during the same traversal, avoiding a second AST walk and repeated type resolution per plan: same semantic traversal / FR-018 (partial).
+- [X] T050 Add reserved identities and declaration data for accepted built-in type forms, and link each typed type use to its identity per FR-006 (partial).
+- [ ] T051 Preserve nonliteral array-size expressions in an owned typed representation so downstream consumers can inspect them without rereading the syntax AST, while retaining current semantic behavior per FR-003 / FR-019 / SC-003 (partial).

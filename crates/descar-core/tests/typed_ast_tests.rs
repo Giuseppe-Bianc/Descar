@@ -3,9 +3,11 @@ use descar_core::{
     semantic::{
         type_checker::{TypeCheckOutcome, TypeChecker},
         typed_ast::{
+            bindings::BindingKind,
             expressions::{ConversionKind, TypedExpr, TypedExprKind, TypedOperator, ValueCategory},
+            ids::BindingId,
             statements::TypedStmt,
-            types::{ResolvedType, TypeOrigin, TypedArraySize},
+            types::{OwnedArraySizeExpressionKind, ResolvedType, TypeOrigin, TypedArraySize},
         },
     },
     syntax::parser::JsavParser,
@@ -55,6 +57,107 @@ fn valid_program_produces_an_independent_traversable_typed_tree() {
         panic!("expected an initializer");
     };
     assert!(matches!(initializer.kind, TypedExprKind::Call { .. }));
+}
+
+#[test]
+fn recursive_call_uses_the_function_binding_and_signature_during_analysis() {
+    let parsed = parse(
+        "fun countdown(value: i32): i32 {\n\
+           if (value == 0i32) { return 0i32 } else { return countdown(value - 1i32) }\n\
+         }",
+    );
+    let TypeCheckOutcome::Success(typed) = TypeChecker::new().analyze(&parsed) else {
+        panic!("expected a typed recursive function");
+    };
+
+    let TypedStmt::Function { binding_id, signature, body, .. } = &typed.declarations[0] else {
+        panic!("expected a function declaration");
+    };
+    let TypedStmt::Block { statements, .. } = body.as_ref() else {
+        panic!("expected a function body");
+    };
+    let TypedStmt::If { else_branch, .. } = &statements[0] else {
+        panic!("expected an if statement");
+    };
+    let descar_core::semantic::typed_ast::statements::TypedElseBranch::Block(return_block) = else_branch else {
+        panic!("expected an else block");
+    };
+    let TypedStmt::Block { statements, .. } = return_block.as_ref() else {
+        panic!("expected an else body");
+    };
+    let TypedStmt::Return { value: Some(value), .. } = &statements[0] else {
+        panic!("expected a recursive return call");
+    };
+    let TypedExprKind::Call { callee, .. } = &value.kind else {
+        panic!("expected a recursive call");
+    };
+
+    assert_eq!(callee.binding_id, *binding_id);
+    assert_eq!(callee.signature.as_deref(), Some(signature.as_ref()));
+}
+
+#[test]
+fn built_in_and_opaque_types_have_stable_declaration_identities() {
+    let parsed = parse("var primitive: i32 = 1i32\nvar opaque: Record = nullptr as Record");
+    let outcome = TypeChecker::new().analyze(&parsed);
+    let TypeCheckOutcome::Success(typed) = outcome else {
+        panic!("expected a typed unit with built-in and opaque types: {outcome:#?}");
+    };
+
+    let primitive_declaration = typed
+        .bindings
+        .iter()
+        .find(|binding| binding.id == BindingId::BUILTIN_I32)
+        .expect("the built-in i32 declaration must be available");
+    assert_eq!(primitive_declaration.kind, BindingKind::BuiltInType);
+    assert_eq!(primitive_declaration.name.as_ref(), "i32");
+    assert_eq!(primitive_declaration.ty, Some(ResolvedType::I32));
+    assert_eq!(ResolvedType::I32.binding_id(), Some(BindingId::BUILTIN_I32));
+
+    let TypedStmt::VariableDeclaration { bindings, .. } = &typed.declarations[1] else {
+        panic!("expected an opaque type declaration");
+    };
+    let opaque_type = &bindings[0].resolved_type;
+    let opaque_id = opaque_type.binding_id().expect("opaque type uses must keep their identity");
+    let opaque_declaration = typed
+        .bindings
+        .iter()
+        .find(|binding| binding.id == opaque_id)
+        .expect("the opaque type declaration must be available");
+    assert_eq!(opaque_declaration.kind, BindingKind::OpaqueType);
+    assert_eq!(opaque_declaration.ty.as_ref(), Some(opaque_type));
+}
+
+#[test]
+fn nonliteral_array_sizes_keep_an_owned_expression_tree() {
+    let parsed = parse("fun use(items: i32[length + (2i32 * 3i32)]) {}");
+    let TypeCheckOutcome::Success(typed) = TypeChecker::new().analyze(&parsed) else {
+        panic!("the existing checker does not resolve array-size expressions");
+    };
+
+    let TypedStmt::Function { parameters, .. } = &typed.declarations[0] else {
+        panic!("expected a function declaration");
+    };
+    let ResolvedType::Array { size: TypedArraySize::SourceExpression { expression }, .. } = &parameters[0].resolved_type else {
+        panic!("expected a nonliteral array-size expression");
+    };
+    let OwnedArraySizeExpressionKind::Binary { left, operator, right } = &expression.kind else {
+        panic!("expected the array-size binary expression to be preserved");
+    };
+    assert!(matches!(operator, descar_core::syntax::ast::binary_op::BinaryOp::Add));
+    assert!(matches!(
+        &left.kind,
+        OwnedArraySizeExpressionKind::VariableReference { name } if name.as_ref() == "length"
+    ));
+    let OwnedArraySizeExpressionKind::Grouping { expr } = &right.kind else {
+        panic!("expected the grouping expression to be preserved");
+    };
+    assert!(matches!(
+        &expr.kind,
+        OwnedArraySizeExpressionKind::Binary { operator, .. }
+            if matches!(operator, descar_core::syntax::ast::binary_op::BinaryOp::Multiply)
+    ));
+    assert_eq!(expression.span.start.line, 1);
 }
 
 #[test]
