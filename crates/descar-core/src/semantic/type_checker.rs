@@ -109,7 +109,9 @@ pub struct TypeChecker {
     custom_type_binding_ids: HashMap<Arc<str>, BindingId>,
     typed_bindings: Vec<BindingDeclaration>,
     typed_function_signatures: HashMap<BindingId, ResolvedFunctionSignature>,
-    typed_return_types: Vec<ResolvedType>,
+    resolved_type_syntax: HashMap<usize, ResolvedType>,
+    typed_statement_nodes: HashMap<usize, TypedStmt>,
+    typed_expression_nodes: HashMap<usize, TypedExpr>,
 }
 
 /// Outcome of typed semantic analysis.
@@ -161,7 +163,9 @@ impl TypeChecker {
             custom_type_binding_ids: HashMap::new(),
             typed_bindings: Vec::new(),
             typed_function_signatures: HashMap::new(),
-            typed_return_types: Vec::new(),
+            resolved_type_syntax: HashMap::new(),
+            typed_statement_nodes: HashMap::new(),
+            typed_expression_nodes: HashMap::new(),
         }
     }
 
@@ -244,10 +248,16 @@ impl TypeChecker {
         }
 
         let metadata = self.next_node_metadata(&parsed.unit.span);
-        let mut declarations = Vec::with_capacity(parsed.unit.declarations.len());
-        for statement in &parsed.unit.declarations {
-            declarations.push(self.build_typed_statement(statement));
-        }
+        let declarations = parsed
+            .unit
+            .declarations
+            .iter()
+            .map(|statement| {
+                self.typed_statement_nodes.remove(&Self::pointer_key(statement)).unwrap_or_else(|| {
+                    panic!("semantic traversal did not materialize typed statement: {statement:#?}")
+                })
+            })
+            .collect();
         self.capture_typed_facts = false;
         TypeCheckOutcome::Success(TypedCompilationUnit {
             metadata,
@@ -274,8 +284,39 @@ impl TypeChecker {
         self.call_binding_ids.clear();
         self.custom_type_binding_ids.clear();
         self.typed_bindings.clear();
+        self.typed_bindings.extend(
+            [
+                (BindingId::BUILTIN_I8, "i8", ResolvedType::I8),
+                (BindingId::BUILTIN_I16, "i16", ResolvedType::I16),
+                (BindingId::BUILTIN_I32, "i32", ResolvedType::I32),
+                (BindingId::BUILTIN_I64, "i64", ResolvedType::I64),
+                (BindingId::BUILTIN_U8, "u8", ResolvedType::U8),
+                (BindingId::BUILTIN_U16, "u16", ResolvedType::U16),
+                (BindingId::BUILTIN_U32, "u32", ResolvedType::U32),
+                (BindingId::BUILTIN_U64, "u64", ResolvedType::U64),
+                (BindingId::BUILTIN_F32, "f32", ResolvedType::F32),
+                (BindingId::BUILTIN_F64, "f64", ResolvedType::F64),
+                (BindingId::BUILTIN_CHAR, "char", ResolvedType::Char),
+                (BindingId::BUILTIN_STRING, "string", ResolvedType::String),
+                (BindingId::BUILTIN_BOOL, "bool", ResolvedType::Bool),
+                (BindingId::BUILTIN_VOID, "void", ResolvedType::Void),
+                (BindingId::BUILTIN_NULLPTR, "nullptr", ResolvedType::NullPtr),
+            ]
+            .into_iter()
+            .map(|(id, name, ty)| BindingDeclaration {
+                id,
+                name: Arc::from(name),
+                kind: BindingKind::BuiltInType,
+                ty: Some(ty),
+                signature: None,
+                writable: None,
+                declaration_span: None,
+            }),
+        );
         self.typed_function_signatures.clear();
-        self.typed_return_types.clear();
+        self.resolved_type_syntax.clear();
+        self.typed_statement_nodes.clear();
+        self.typed_expression_nodes.clear();
     }
 
     fn next_node_metadata(&mut self, span: &SourceSpan) -> TypedNodeMetadata {
@@ -307,18 +348,19 @@ impl TypeChecker {
                     self.custom_type_binding_ids.insert(Arc::clone(name), id);
                     id
                 };
+                let resolved_type = ResolvedType::Custom { binding_id: id, name: Arc::clone(name) };
                 if !self.typed_bindings.iter().any(|binding| binding.id == id) {
                     self.typed_bindings.push(BindingDeclaration {
                         id,
                         name: Arc::clone(name),
                         kind: BindingKind::OpaqueType,
-                        ty: None,
+                        ty: Some(resolved_type.clone()),
                         signature: None,
                         writable: None,
                         declaration_span: None,
                     });
                 }
-                ResolvedType::Custom { binding_id: id, name: Arc::clone(name) }
+                resolved_type
             }
             Type::Array { element_type, size } => {
                 let size = self.get_size(size).map_or_else(
@@ -339,268 +381,209 @@ impl TypeChecker {
         }
     }
 
-    #[allow(clippy::too_many_lines)]
-    fn build_typed_statement(&mut self, statement: &Stmt) -> TypedStmt {
+    fn materialize_typed_statement(&mut self, statement: &Stmt) -> Option<TypedStmt> {
         match statement {
             Stmt::Expression { expr } => {
+                let typed_expr = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
                 let metadata = self.next_node_metadata(expr.span());
-                let expr = self.build_typed_expression(expr);
-                TypedStmt::Expression { expr: Box::new(expr), metadata }
+                Some(TypedStmt::Expression { expr: Box::new(typed_expr), metadata })
             }
             Stmt::VarDeclaration { bindings, type_annotation, is_mutable, span } => {
+                let declared_type = self.resolved_type_syntax.get(&Self::pointer_key(type_annotation))?.clone();
+                let written_type = (!matches!(type_annotation, TypeSyntax::Void)).then(|| declared_type.clone());
+                let binding_ids = self.statement_binding_ids.get(&Self::pointer_key(statement))?.clone();
                 let metadata = self.next_node_metadata(span);
-                let internal_type = self.resolve_type_syntax(type_annotation);
-                let written_type = (internal_type != Type::Void).then(|| self.resolved_type(&internal_type));
-                let binding_ids =
-                    self.statement_binding_ids.get(&Self::pointer_key(statement)).cloned().unwrap_or_default();
                 let mut typed_bindings = Vec::with_capacity(bindings.len());
                 for (index, binding) in bindings.iter().enumerate() {
-                    let binding_metadata = self.next_node_metadata(&binding.span);
-                    let inferred_type = binding
-                        .initializer
-                        .as_ref()
-                        .and_then(|expr| self.expression_types.get(&Self::pointer_key(expr)).cloned());
-                    let resolved_type = self.resolved_type(&internal_type);
-                    let initializer = binding.initializer.as_ref().map(|expr| self.build_typed_expression(expr));
+                    let initializer = match binding.initializer.as_ref() {
+                        Some(expr) => Some(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone()),
+                        None => None,
+                    };
+                    let inferred_type = initializer.as_ref().map(|expr| expr.ty.clone());
+                    let resolved_type = written_type.clone().or_else(|| inferred_type.clone()).unwrap_or(declared_type.clone());
                     let initializer_conversion = initializer.as_ref().and_then(|expr| {
-                        (expr.ty != resolved_type)
-                            .then(|| ConversionFact {
-                                source_type: expr.ty.clone(),
-                                destination_type: resolved_type.clone(),
-                                kind: Self::conversion_kind(
-                                    &expr.ty,
-                                    &resolved_type,
-                                    ConversionKind::AssignmentCoercion,
-                                ),
-                                syntax_node_id: expr.metadata.syntax_node_id,
-                                span: expr.metadata.span.clone(),
-                                synthetic: true,
-                            })
-                            .map(Box::new)
+                        (expr.ty != resolved_type).then(|| Box::new(ConversionFact {
+                            source_type: expr.ty.clone(),
+                            destination_type: resolved_type.clone(),
+                            kind: Self::conversion_kind(&expr.ty, &resolved_type, ConversionKind::AssignmentCoercion),
+                            syntax_node_id: expr.metadata.syntax_node_id,
+                            span: expr.metadata.span.clone(),
+                            synthetic: true,
+                        }))
                     });
-                    let id = binding_ids.get(index).copied().unwrap_or_else(|| BindingId::reserved(u32::MAX));
+                    let binding_id = *binding_ids.get(index)?;
+                    let binding_metadata = self.next_node_metadata(&binding.span);
                     typed_bindings.push(TypedVariableBinding {
-                        binding_id: id,
+                        binding_id,
                         name: Arc::clone(&binding.name),
                         written_type: written_type.clone(),
-                        inferred_type: inferred_type.as_ref().map(|ty| self.resolved_type(ty)),
+                        inferred_type,
                         resolved_type: resolved_type.clone(),
-                        type_origin: if written_type.is_some() {
-                            TypeOrigin::ExplicitAnnotation
-                        } else {
-                            TypeOrigin::Inference
-                        },
+                        type_origin: if written_type.is_some() { TypeOrigin::ExplicitAnnotation } else { TypeOrigin::Inference },
                         writable: *is_mutable,
                         initializer,
                         initializer_conversion,
-                        metadata: binding_metadata.clone(),
+                        metadata: binding_metadata,
                     });
                     self.typed_bindings.push(BindingDeclaration {
-                        id,
+                        id: binding_id,
                         name: Arc::clone(&binding.name),
                         kind: BindingKind::Variable,
                         ty: Some(resolved_type),
                         signature: None,
                         writable: Some(*is_mutable),
-                        declaration_span: Some(binding_metadata.span),
+                        declaration_span: Some(binding.span.clone()),
                     });
                 }
-                TypedStmt::VariableDeclaration { bindings: typed_bindings, writable: *is_mutable, metadata }
+                Some(TypedStmt::VariableDeclaration { bindings: typed_bindings, writable: *is_mutable, metadata })
             }
             Stmt::Function { name, parameters, return_type, body, span } => {
-                let metadata = self.next_node_metadata(span);
-                let binding_id = self
-                    .statement_binding_ids
-                    .get(&Self::pointer_key(statement))
-                    .and_then(|ids| ids.first())
-                    .copied()
-                    .unwrap_or_else(|| BindingId::reserved(u32::MAX));
+                let binding_id = *self.statement_binding_ids.get(&Self::pointer_key(statement))?.first()?;
+                let resolved_return_type = self.resolved_type_syntax.get(&Self::pointer_key(return_type))?.clone();
+                let signature = self.typed_function_signatures.get(&binding_id)?.clone();
                 let mut typed_parameters = Vec::with_capacity(parameters.len());
-                let mut resolved_parameters = Vec::with_capacity(parameters.len());
                 for parameter in parameters {
-                    let parameter_metadata = self.next_node_metadata(&parameter.span);
-                    let internal_type = self.resolve_type_syntax(&parameter.type_annotation);
-                    let ty = self.resolved_type(&internal_type);
-                    let parameter_id = self
-                        .parameter_binding_ids
-                        .get(&Self::pointer_key(parameter))
-                        .copied()
-                        .unwrap_or_else(|| BindingId::reserved(u32::MAX));
+                    let binding_id = *self.parameter_binding_ids.get(&Self::pointer_key(parameter))?;
+                    let ty = self.resolved_type_syntax.get(&Self::pointer_key(&parameter.type_annotation))?.clone();
+                    let metadata = self.next_node_metadata(&parameter.span);
                     typed_parameters.push(TypedParameter {
-                        binding_id: parameter_id,
+                        binding_id,
                         name: Arc::clone(&parameter.name),
                         written_type: ty.clone(),
                         inferred_type: None,
-                        resolved_type: ty.clone(),
+                        resolved_type: ty,
                         type_origin: TypeOrigin::ExplicitAnnotation,
-                        metadata: parameter_metadata,
-                    });
-                    resolved_parameters.push(crate::semantic::typed_ast::bindings::ResolvedParameter {
-                        binding_id: parameter_id,
-                        name: Arc::clone(&parameter.name),
-                        ty: ty.clone(),
-                    });
-                    self.typed_bindings.push(BindingDeclaration {
-                        id: parameter_id,
-                        name: Arc::clone(&parameter.name),
-                        kind: BindingKind::Parameter,
-                        ty: Some(ty),
-                        signature: None,
-                        writable: Some(true),
-                        declaration_span: Some(parameter.span.clone()),
+                        metadata,
                     });
                 }
-                let return_internal = self.resolve_type_syntax(return_type);
-                let resolved_return_type = self.resolved_type(&return_internal);
-                let signature = ResolvedFunctionSignature {
-                    parameters: resolved_parameters,
-                    return_type: resolved_return_type.clone(),
-                };
-                self.typed_function_signatures.insert(binding_id, signature.clone());
-                self.typed_bindings.push(BindingDeclaration {
-                    id: binding_id,
-                    name: Arc::clone(name),
-                    kind: BindingKind::Function,
-                    ty: Some(resolved_return_type.clone()),
-                    signature: Some(signature.clone()),
-                    writable: None,
-                    declaration_span: Some(span.clone()),
-                });
-                self.typed_return_types.push(resolved_return_type.clone());
-                let body = Box::new(self.build_typed_statement(body));
-                self.typed_return_types.pop();
-                TypedStmt::Function {
+                let typed_body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
+                let metadata = self.next_node_metadata(span);
+                Some(TypedStmt::Function {
                     binding_id,
                     name: Arc::clone(name),
                     parameters: typed_parameters,
-                    written_return_type: (return_internal != Type::Void).then(|| resolved_return_type.clone()),
+                    written_return_type: (!matches!(return_type, TypeSyntax::Void)).then(|| resolved_return_type.clone()),
                     inferred_return_type: None,
-                    resolved_return_type: Box::new(resolved_return_type),
-                    return_type_origin: if return_internal == Type::Void {
+                    resolved_return_type: Box::new(resolved_return_type.clone()),
+                    return_type_origin: if matches!(return_type, TypeSyntax::Void) {
                         TypeOrigin::BuiltIn
                     } else {
                         TypeOrigin::ExplicitAnnotation
                     },
                     signature: Box::new(signature),
-                    body,
+                    body: Box::new(typed_body),
                     metadata,
-                }
+                })
             }
             Stmt::MainFunction { body, span } => {
+                let binding_id = *self.statement_binding_ids.get(&Self::pointer_key(statement))?.first()?;
+                let typed_body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
                 let metadata = self.next_node_metadata(span);
-                let binding_id = self
-                    .statement_binding_ids
-                    .get(&Self::pointer_key(statement))
-                    .and_then(|ids| ids.first())
-                    .copied()
-                    .unwrap_or_else(|| BindingId::reserved(u32::MAX));
-                let signature = ResolvedFunctionSignature { parameters: Vec::new(), return_type: ResolvedType::Void };
-                self.typed_function_signatures.insert(binding_id, signature.clone());
-                self.typed_bindings.push(BindingDeclaration {
-                    id: binding_id,
-                    name: Arc::from("main"),
-                    kind: BindingKind::MainFunction,
-                    ty: Some(ResolvedType::Void),
-                    signature: Some(signature),
-                    writable: None,
-                    declaration_span: Some(span.clone()),
-                });
-                self.typed_return_types.push(ResolvedType::Void);
-                let body = Box::new(self.build_typed_statement(body));
-                self.typed_return_types.pop();
-                TypedStmt::MainFunction { binding_id, body, metadata }
+                Some(TypedStmt::MainFunction { binding_id, body: Box::new(typed_body), metadata })
             }
             Stmt::If { condition, then_branch, else_branch, span } => {
-                let metadata = self.next_node_metadata(span);
-                let condition = self.build_typed_expression(condition);
-                let then_branch = Box::new(self.build_typed_statement(then_branch));
+                let condition = self.typed_expression_nodes.get(&Self::pointer_key(condition.as_ref()))?.clone();
+                let then_branch = self.typed_statement_nodes.get(&Self::pointer_key(then_branch.as_ref()))?.clone();
                 let else_branch = match else_branch {
                     ElseBranch::None => TypedElseBranch::None,
-                    ElseBranch::Block(stmt) => TypedElseBranch::Block(Box::new(self.build_typed_statement(stmt))),
-                    ElseBranch::ElseIf(stmt) => TypedElseBranch::ElseIf(Box::new(self.build_typed_statement(stmt))),
+                    ElseBranch::Block(stmt) => TypedElseBranch::Block(Box::new(
+                        self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone(),
+                    )),
+                    ElseBranch::ElseIf(stmt) => TypedElseBranch::ElseIf(Box::new(
+                        self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone(),
+                    )),
                 };
-                TypedStmt::If { condition: Box::new(condition), then_branch, else_branch, metadata }
+                let metadata = self.next_node_metadata(span);
+                Some(TypedStmt::If { condition: Box::new(condition), then_branch: Box::new(then_branch), else_branch, metadata })
             }
             Stmt::While { condition, body, span } => {
+                let condition = self.typed_expression_nodes.get(&Self::pointer_key(condition.as_ref()))?.clone();
+                let body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
                 let metadata = self.next_node_metadata(span);
-                let condition = self.build_typed_expression(condition);
-                TypedStmt::While {
-                    condition: Box::new(condition),
-                    body: Box::new(self.build_typed_statement(body)),
-                    metadata,
-                }
+                Some(TypedStmt::While { condition: Box::new(condition), body: Box::new(body), metadata })
             }
             Stmt::For { initializer, condition, increment, body, span } => {
+                let initializer = match initializer {
+                    Some(stmt) => Some(Box::new(self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone())),
+                    None => None,
+                };
+                let condition = match condition {
+                    Some(expr) => Some(Box::new(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone())),
+                    None => None,
+                };
+                let increment = match increment {
+                    Some(expr) => Some(Box::new(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone())),
+                    None => None,
+                };
+                let body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
                 let metadata = self.next_node_metadata(span);
-                let initializer = initializer.as_ref().map(|stmt| Box::new(self.build_typed_statement(stmt)));
-                let condition = condition.as_ref().map(|expr| Box::new(self.build_typed_expression(expr)));
-                let increment = increment.as_ref().map(|expr| Box::new(self.build_typed_expression(expr)));
-                let body = Box::new(self.build_typed_statement(body));
-                TypedStmt::For { initializer, condition, increment, body, metadata }
+                Some(TypedStmt::For { initializer, condition, increment, body: Box::new(body), metadata })
             }
             Stmt::Block { statements, span } => {
+                let typed_statements = statements
+                    .iter()
+                    .map(|stmt| self.typed_statement_nodes.get(&Self::pointer_key(stmt)).cloned())
+                    .collect::<Option<Vec<_>>>()?;
                 let metadata = self.next_node_metadata(span);
-                let statements = statements.iter().map(|stmt| self.build_typed_statement(stmt)).collect();
-                TypedStmt::Block { statements, metadata }
+                Some(TypedStmt::Block { statements: typed_statements, metadata })
             }
             Stmt::Return { value, span } => {
-                let metadata = self.next_node_metadata(span);
-                let value = value.as_ref().map(|expr| Box::new(self.build_typed_expression(expr)));
-                let expected = self.typed_return_types.last().cloned();
+                let value = match value {
+                    Some(expr) => Some(Box::new(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone())),
+                    None => None,
+                };
+                let expected = self.return_type_stack.last().cloned().map(|ty| self.resolved_type(&ty));
                 let conversion = value.as_ref().and_then(|expr| {
                     expected.as_ref().and_then(|expected| {
-                        (expr.ty != *expected)
-                            .then(|| ConversionFact {
-                                source_type: expr.ty.clone(),
-                                destination_type: expected.clone(),
-                                kind: Self::conversion_kind(&expr.ty, expected, ConversionKind::ReturnCoercion),
-                                syntax_node_id: expr.metadata.syntax_node_id,
-                                span: expr.metadata.span.clone(),
-                                synthetic: true,
-                            })
-                            .map(Box::new)
+                        (expr.ty != *expected).then(|| Box::new(ConversionFact {
+                            source_type: expr.ty.clone(),
+                            destination_type: expected.clone(),
+                            kind: Self::conversion_kind(&expr.ty, expected, ConversionKind::ReturnCoercion),
+                            syntax_node_id: expr.metadata.syntax_node_id,
+                            span: expr.metadata.span.clone(),
+                            synthetic: true,
+                        }))
                     })
                 });
-                TypedStmt::Return { value, conversion, metadata }
+                let metadata = self.next_node_metadata(span);
+                Some(TypedStmt::Return { value, conversion, metadata })
             }
             Stmt::Break { span } => {
                 let metadata = self.next_node_metadata(span);
-                TypedStmt::Break { metadata }
+                Some(TypedStmt::Break { metadata })
             }
             Stmt::Continue { span } => {
                 let metadata = self.next_node_metadata(span);
-                TypedStmt::Continue { metadata }
+                Some(TypedStmt::Continue { metadata })
             }
         }
     }
 
-    #[allow(clippy::too_many_lines)]
-    fn build_typed_expression(&mut self, expression: &Expr) -> TypedExpr {
-        let metadata = self.next_node_metadata(expression.span());
-        let internal_type = self.expression_types.get(&Self::pointer_key(expression)).cloned().unwrap_or(Type::Void);
+    fn materialize_typed_expression(&mut self, expression: &Expr) -> Option<TypedExpr> {
+        let internal_type = self.expression_types.get(&Self::pointer_key(expression))?.clone();
         let ty = self.resolved_type(&internal_type);
+        let metadata = self.next_node_metadata(expression.span());
         let (kind, category) = match expression {
             Expr::Literal { value, .. } => (TypedExprKind::Literal { value: value.clone() }, ValueCategory::RValue),
             Expr::Variable { name, .. } => {
-                let binding_id = self
-                    .expression_binding_ids
-                    .get(&Self::pointer_key(expression))
-                    .copied()
-                    .unwrap_or_else(|| BindingId::reserved(u32::MAX));
+                let binding_id = *self.expression_binding_ids.get(&Self::pointer_key(expression))?;
                 (TypedExprKind::VariableReference { binding_id, name: Arc::clone(name) }, ValueCategory::LValue)
             }
             Expr::Grouping { expr, .. } => {
-                let expr = Box::new(self.build_typed_expression(expr));
+                let expr = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
                 let category = expr.category;
-                (TypedExprKind::Grouping { expr }, category)
+                (TypedExprKind::Grouping { expr: Box::new(expr) }, category)
             }
             Expr::ArrayLiteral { elements, .. } => {
-                let elements = elements.iter().map(|expr| self.build_typed_expression(expr)).collect();
+                let elements = elements
+                    .iter()
+                    .map(|expr| self.typed_expression_nodes.get(&Self::pointer_key(expr)).cloned())
+                    .collect::<Option<Vec<_>>>()?;
                 (TypedExprKind::ArrayLiteral { elements }, ValueCategory::RValue)
             }
             Expr::Unary { op, side, expr, .. } => {
-                let operand = Box::new(self.build_typed_expression(expr));
-                let operation = Some(Box::new(TypedOperationFacts {
+                let operand = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
+                let operation = Box::new(TypedOperationFacts {
                     operator: TypedOperator::Unary(*op),
                     left_type: operand.ty.clone(),
                     right_type: None,
@@ -608,50 +591,56 @@ impl TypeChecker {
                     effective_right_type: None,
                     result_type: ty.clone(),
                     conversions: Vec::new(),
-                }));
-                (TypedExprKind::Unary { operator: *op, side: *side, operand, operation }, ValueCategory::RValue)
+                });
+                (
+                    TypedExprKind::Unary { operator: *op, side: *side, operand: Box::new(operand), operation: Some(operation) },
+                    ValueCategory::RValue,
+                )
             }
             Expr::Binary { left, op, right, .. } => {
-                let left = Box::new(self.build_typed_expression(left));
-                let right = Box::new(self.build_typed_expression(right));
+                let left = self.typed_expression_nodes.get(&Self::pointer_key(left.as_ref()))?.clone();
+                let right = self.typed_expression_nodes.get(&Self::pointer_key(right.as_ref()))?.clone();
                 let operation = Self::binary_operation_facts(*op, &left, &right, &ty);
                 (
-                    TypedExprKind::Binary { operator: *op, left, right, operation: Some(Box::new(operation)) },
+                    TypedExprKind::Binary {
+                        operator: *op,
+                        left: Box::new(left),
+                        right: Box::new(right),
+                        operation: Some(Box::new(operation)),
+                    },
                     ValueCategory::RValue,
                 )
             }
             Expr::Cast { expr, target_type, .. } => {
-                let expr = Box::new(self.build_typed_expression(expr));
-                let target_internal = self.resolve_type_syntax(target_type);
-                let target_type = self.resolved_type(&target_internal);
-                let conversion = (expr.ty != target_type)
-                    .then(|| ConversionFact {
-                        source_type: expr.ty.clone(),
-                        destination_type: target_type.clone(),
-                        kind: ConversionKind::ExplicitCast,
-                        syntax_node_id: metadata.syntax_node_id,
-                        span: metadata.span.clone(),
-                        synthetic: false,
-                    })
-                    .map(Box::new);
-                (TypedExprKind::Cast { expr, target_type: Box::new(target_type), conversion }, ValueCategory::RValue)
+                let expr = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
+                let target_type = self.resolved_type_syntax.get(&Self::pointer_key(target_type))?.clone();
+                let conversion = (expr.ty != target_type).then(|| Box::new(ConversionFact {
+                    source_type: expr.ty.clone(),
+                    destination_type: target_type.clone(),
+                    kind: ConversionKind::ExplicitCast,
+                    syntax_node_id: metadata.syntax_node_id,
+                    span: metadata.span.clone(),
+                    synthetic: false,
+                }));
+                (
+                    TypedExprKind::Cast { expr: Box::new(expr), target_type: Box::new(target_type), conversion },
+                    ValueCategory::RValue,
+                )
             }
             Expr::Assign { op, target, value, .. } => {
-                let target = Box::new(self.build_typed_expression(target));
-                let value = Box::new(self.build_typed_expression(value));
-                let conversion = (value.ty != target.ty)
-                    .then(|| ConversionFact {
-                        source_type: value.ty.clone(),
-                        destination_type: target.ty.clone(),
-                        kind: Self::conversion_kind(&value.ty, &target.ty, ConversionKind::AssignmentCoercion),
-                        syntax_node_id: value.metadata.syntax_node_id,
-                        span: value.metadata.span.clone(),
-                        synthetic: true,
-                    })
-                    .map(Box::new);
-                let operation = op
-                    .compound_binary_op()
-                    .map(|binary_op| Box::new(Self::binary_operation_facts(binary_op, &target, &value, &target.ty)));
+                let target = self.typed_expression_nodes.get(&Self::pointer_key(target.as_ref()))?.clone();
+                let value = self.typed_expression_nodes.get(&Self::pointer_key(value.as_ref()))?.clone();
+                let conversion = (value.ty != target.ty).then(|| Box::new(ConversionFact {
+                    source_type: value.ty.clone(),
+                    destination_type: target.ty.clone(),
+                    kind: Self::conversion_kind(&value.ty, &target.ty, ConversionKind::AssignmentCoercion),
+                    syntax_node_id: value.metadata.syntax_node_id,
+                    span: value.metadata.span.clone(),
+                    synthetic: true,
+                }));
+                let operation = op.compound_binary_op().map(|binary_op| {
+                    Box::new(Self::binary_operation_facts(binary_op, &target, &value, &target.ty))
+                });
                 (
                     TypedExprKind::Assignment {
                         operator: *op,
@@ -660,8 +649,8 @@ impl TypeChecker {
                         target_category: target.category,
                         value_category: value.category,
                         writable: true,
-                        target,
-                        value,
+                        target: Box::new(target),
+                        value: Box::new(value),
                         conversion,
                         operation,
                     },
@@ -669,62 +658,66 @@ impl TypeChecker {
                 )
             }
             Expr::Call { callee, arguments, .. } => {
-                let (name, binding_id) = match callee.as_ref() {
-                    Expr::Variable { name, .. } => (
-                        Arc::clone(name),
-                        self.call_binding_ids
-                            .get(&Self::pointer_key(expression))
-                            .copied()
-                            .unwrap_or_else(|| BindingId::reserved(u32::MAX)),
-                    ),
-                    _ => (Arc::from("<invalid>"), BindingId::reserved(u32::MAX)),
-                };
-                let signature = self.typed_function_signatures.get(&binding_id).cloned();
+                let binding_id = *self.call_binding_ids.get(&Self::pointer_key(expression))?;
+                let signature = self.typed_function_signatures.get(&binding_id)?.clone();
                 let mut typed_arguments = Vec::with_capacity(arguments.len());
                 for (index, argument) in arguments.iter().enumerate() {
-                    let value = self.build_typed_expression(argument);
+                    let value = self.typed_expression_nodes.get(&Self::pointer_key(argument))?.clone();
                     let expected_type = signature
-                        .as_ref()
-                        .and_then(|signature| signature.parameters.get(index))
+                        .parameters
+                        .get(index)
                         .map_or_else(|| value.ty.clone(), |parameter| parameter.ty.clone());
-                    let conversion = (value.ty != expected_type)
-                        .then(|| ConversionFact {
-                            source_type: value.ty.clone(),
-                            destination_type: expected_type.clone(),
-                            kind: Self::conversion_kind(&value.ty, &expected_type, ConversionKind::ArgumentCoercion),
-                            syntax_node_id: value.metadata.syntax_node_id,
-                            span: value.metadata.span.clone(),
-                            synthetic: true,
-                        })
-                        .map(Box::new);
-                    typed_arguments.push(TypedCallArgument {
-                        actual_type: value.ty.clone(),
-                        expected_type,
-                        value,
-                        conversion,
-                    });
+                    let conversion = (value.ty != expected_type).then(|| Box::new(ConversionFact {
+                        source_type: value.ty.clone(),
+                        destination_type: expected_type.clone(),
+                        kind: Self::conversion_kind(&value.ty, &expected_type, ConversionKind::ArgumentCoercion),
+                        syntax_node_id: value.metadata.syntax_node_id,
+                        span: value.metadata.span.clone(),
+                        synthetic: true,
+                    }));
+                    typed_arguments.push(TypedCallArgument { actual_type: value.ty.clone(), expected_type, value, conversion });
                 }
+                let Expr::Variable { name, .. } = callee.as_ref() else { return None };
                 (
                     TypedExprKind::Call {
-                        callee: TypedFunctionReference { binding_id, name, signature: signature.map(Box::new) },
+                        callee: TypedFunctionReference {
+                            binding_id,
+                            name: Arc::clone(name),
+                            signature: Some(Box::new(signature)),
+                        },
                         arguments: typed_arguments,
                     },
                     ValueCategory::RValue,
                 )
             }
             Expr::ArrayAccess { array, index, .. } => {
-                let array = Box::new(self.build_typed_expression(array));
-                let index = Box::new(self.build_typed_expression(index));
-                let element_type = ty.clone();
+                let array = self.typed_expression_nodes.get(&Self::pointer_key(array.as_ref()))?.clone();
+                let index = self.typed_expression_nodes.get(&Self::pointer_key(index.as_ref()))?.clone();
                 (
-                    TypedExprKind::ArrayAccess { array, index, element_type: Box::new(element_type) },
+                    TypedExprKind::ArrayAccess {
+                        array: Box::new(array),
+                        index: Box::new(index),
+                        element_type: Box::new(ty.clone()),
+                    },
                     ValueCategory::LValue,
                 )
             }
         };
-        TypedExpr { ty, category, metadata, kind }
+        Some(TypedExpr { ty, category, metadata, kind })
     }
 
+    fn ensure_typed_target(&mut self, expression: &Expr) -> Option<TypedExpr> {
+        let key = Self::pointer_key(expression);
+        if let Some(typed) = self.typed_expression_nodes.get(&key) {
+            return Some(typed.clone());
+        }
+        if let Expr::Grouping { expr, .. } = expression {
+            self.ensure_typed_target(expr)?;
+        }
+        let typed = self.materialize_typed_expression(expression)?;
+        self.typed_expression_nodes.insert(key, typed.clone());
+        Some(typed)
+    }
     fn binary_operation_facts(
         operator: BinaryOp, left: &TypedExpr, right: &TypedExpr, result_type: &ResolvedType,
     ) -> TypedOperationFacts {
@@ -900,7 +893,7 @@ impl TypeChecker {
     /// Array extent expressions remain attached to the semantic array type because
     /// this language currently permits non-literal extent expressions.
     fn resolve_type_syntax(&mut self, type_syntax: &TypeSyntax) -> Type {
-        match type_syntax {
+        let resolved = match type_syntax {
             TypeSyntax::I8 => Type::I8,
             TypeSyntax::I16 => Type::I16,
             TypeSyntax::I32 => Type::I32,
@@ -928,7 +921,12 @@ impl TypeChecker {
                 Type::Vector { element_type: Box::new(self.resolve_type_syntax(element_type)) }
             }
             TypeSyntax::Void => Type::Void,
+        };
+        if self.capture_typed_facts {
+            let typed_type = self.resolved_type(&resolved);
+            self.resolved_type_syntax.insert(Self::pointer_key(type_syntax), typed_type);
         }
+        resolved
     }
 
     fn visit_stmt(&mut self, stmt: &Stmt) {
@@ -940,7 +938,7 @@ impl TypeChecker {
                 self.visit_var_declaration(bindings, type_annotation, *is_mutable, span);
             }
             Stmt::Function { name, parameters, return_type, body, span } => {
-                self.visit_function(name, parameters, return_type, body, span);
+                self.visit_function(name, parameters, return_type, body, span, false);
             }
             Stmt::If { condition, then_branch, else_branch, span } => {
                 self.visit_if(condition, then_branch, else_branch, span);
@@ -971,6 +969,9 @@ impl TypeChecker {
             };
             if !ids.is_empty() {
                 self.statement_binding_ids.insert(Self::pointer_key(stmt), ids);
+            }
+            if let Some(typed_statement) = self.materialize_typed_statement(stmt) {
+                self.typed_statement_nodes.insert(Self::pointer_key(stmt), typed_statement);
             }
         }
     }
@@ -1018,6 +1019,7 @@ impl TypeChecker {
     /// contain a valid return path.
     fn visit_function(
         &mut self, name: &Arc<str>, parameters: &[Parameter], return_type: &TypeSyntax, body: &Stmt, span: &SourceSpan,
+        is_main: bool,
     ) {
         let resolved_return_type = self.resolve_type_syntax(return_type);
         let resolved_parameters = parameters
@@ -1035,6 +1037,7 @@ impl TypeChecker {
             defined_at: span.clone(),
         };
         self.declare_symbol(Arc::clone(name), Symbol::Function(func_symbol), span);
+        let function_binding_id = self.lookup_binding_id(name);
         self.push_scope(ScopeKind::Function, Some(span.clone()));
         self.return_type_stack.push(resolved_return_type.clone());
         for (source_parameter, param) in parameters.iter().zip(&resolved_parameters) {
@@ -1053,10 +1056,69 @@ impl TypeChecker {
                 && let Some(binding_id) = self.lookup_binding_id(&param.name)
             {
                 self.parameter_binding_ids.insert(Self::pointer_key(source_parameter), binding_id);
+                let ty = self
+                    .resolved_type_syntax
+                    .get(&Self::pointer_key(&source_parameter.type_annotation))
+                    .cloned()
+                    .unwrap_or_else(|| self.resolved_type(&param.ty));
+                self.typed_bindings.push(BindingDeclaration {
+                    id: binding_id,
+                    name: Arc::clone(&param.name),
+                    kind: BindingKind::Parameter,
+                    ty: Some(ty),
+                    signature: None,
+                    writable: Some(true),
+                    declaration_span: Some(param.defined_at.clone()),
+                });
             }
         }
+        if self.capture_typed_facts
+            && let Some(binding_id) = function_binding_id
+        {
+            let return_type = self
+                .resolved_type_syntax
+                .get(&Self::pointer_key(return_type))
+                .cloned()
+                .unwrap_or_else(|| self.resolved_type(&resolved_return_type));
+            let signature_parameters = parameters
+                .iter()
+                .zip(&resolved_parameters)
+                .filter_map(|(source_parameter, parameter)| {
+                    self.parameter_binding_ids
+                        .get(&Self::pointer_key(source_parameter))
+                        .copied()
+                        .map(|parameter_id| crate::semantic::typed_ast::bindings::ResolvedParameter {
+                            binding_id: parameter_id,
+                            name: Arc::clone(&parameter.name),
+                            ty: self
+                                .resolved_type_syntax
+                                .get(&Self::pointer_key(&source_parameter.type_annotation))
+                                .cloned()
+                                .unwrap_or_else(|| self.resolved_type(&parameter.ty)),
+                        })
+                })
+                .collect();
+            let signature = ResolvedFunctionSignature { parameters: signature_parameters, return_type: return_type.clone() };
+            self.typed_function_signatures.insert(binding_id, signature.clone());
+            self.typed_bindings.push(BindingDeclaration {
+                id: binding_id,
+                name: Arc::clone(name),
+                kind: if is_main { BindingKind::MainFunction } else { BindingKind::Function },
+                ty: Some(return_type),
+                signature: Some(signature),
+                writable: None,
+                declaration_span: Some(span.clone()),
+            });
+        }
         match body {
-            Stmt::Block { statements, .. } => self.visit_statements(statements),
+            Stmt::Block { statements, .. } => {
+                self.visit_statements(statements);
+                if self.capture_typed_facts {
+                    if let Some(typed_body) = self.materialize_typed_statement(body) {
+                        self.typed_statement_nodes.insert(Self::pointer_key(body), typed_body);
+                    }
+                }
+            }
             _ => self.visit_stmt(body),
         }
 
@@ -1078,7 +1140,7 @@ impl TypeChecker {
     /// The main function is analyzed using the regular function checking logic
     /// with no parameters and a Void return type.
     fn visit_main_function(&mut self, body: &Stmt, span: &SourceSpan) {
-        self.visit_function(&Arc::from("main"), &[], &TypeSyntax::Void, body, span);
+        self.visit_function(&Arc::from("main"), &[], &TypeSyntax::Void, body, span, true);
     }
 
     /// Validates that a control-flow condition has boolean type.
@@ -1264,8 +1326,12 @@ impl TypeChecker {
                 }
                 Expr::Unary { op: UnaryOp::Increment | UnaryOp::Decrement, expr: operand, .. } => {
                     self.remember_expression_type(operand, ty.clone());
+                    let _ = self.ensure_typed_target(operand);
                 }
                 _ => {}
+            }
+            if let Some(typed_expression) = self.materialize_typed_expression(expr) {
+                self.typed_expression_nodes.insert(Self::pointer_key(expr), typed_expression);
             }
         }
         result
@@ -1772,6 +1838,7 @@ impl TypeChecker {
         let target_type = self.visit_assignment_target(target);
         if let Some(ty) = &target_type {
             self.remember_expression_type(target, ty.clone());
+            let _ = self.ensure_typed_target(target);
         }
         let value_type = self.visit_expr(value);
         let (Some(target_type), Some(value_type)) = (target_type, value_type) else {

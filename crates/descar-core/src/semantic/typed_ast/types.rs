@@ -3,6 +3,10 @@
 use std::sync::Arc;
 
 use crate::location::source_span::SourceSpan;
+use crate::syntax::ast::{
+    assignment_op::AssignmentOp, binary_op::BinaryOp, literal_value::LiteralValue, unary_op::UnaryOp,
+    unary_op_side::UnaryOpSide,
+};
 
 use super::ids::{BindingId, SyntaxNodeId};
 
@@ -45,6 +49,34 @@ pub enum ResolvedType {
     Void,
     /// Null pointer type.
     NullPtr,
+}
+
+impl ResolvedType {
+    /// Returns the stable declaration identity for a named primitive or nominal type.
+    ///
+    /// Structural array and vector types have no standalone declaration identity.
+    #[must_use]
+    pub const fn binding_id(&self) -> Option<BindingId> {
+        match self {
+            Self::I8 => Some(BindingId::BUILTIN_I8),
+            Self::I16 => Some(BindingId::BUILTIN_I16),
+            Self::I32 => Some(BindingId::BUILTIN_I32),
+            Self::I64 => Some(BindingId::BUILTIN_I64),
+            Self::U8 => Some(BindingId::BUILTIN_U8),
+            Self::U16 => Some(BindingId::BUILTIN_U16),
+            Self::U32 => Some(BindingId::BUILTIN_U32),
+            Self::U64 => Some(BindingId::BUILTIN_U64),
+            Self::F32 => Some(BindingId::BUILTIN_F32),
+            Self::F64 => Some(BindingId::BUILTIN_F64),
+            Self::Char => Some(BindingId::BUILTIN_CHAR),
+            Self::String => Some(BindingId::BUILTIN_STRING),
+            Self::Bool => Some(BindingId::BUILTIN_BOOL),
+            Self::Void => Some(BindingId::BUILTIN_VOID),
+            Self::NullPtr => Some(BindingId::BUILTIN_NULLPTR),
+            Self::Custom { binding_id, .. } => Some(*binding_id),
+            Self::Array { .. } | Self::Vector { .. } => None,
+        }
+    }
 }
 
 /// Array size metadata with no reference to a syntax AST expression.

@@ -13,6 +13,36 @@ impl BindingId {
 
     /// ID reserved for the built-in `print` function.
     pub const BUILTIN_PRINT: Self = Self(1);
+    /// ID reserved for the built-in `i8` type.
+    pub const BUILTIN_I8: Self = Self(2);
+    /// ID reserved for the built-in `i16` type.
+    pub const BUILTIN_I16: Self = Self(3);
+    /// ID reserved for the built-in `i32` type.
+    pub const BUILTIN_I32: Self = Self(4);
+    /// ID reserved for the built-in `i64` type.
+    pub const BUILTIN_I64: Self = Self(5);
+    /// ID reserved for the built-in `u8` type.
+    pub const BUILTIN_U8: Self = Self(6);
+    /// ID reserved for the built-in `u16` type.
+    pub const BUILTIN_U16: Self = Self(7);
+    /// ID reserved for the built-in `u32` type.
+    pub const BUILTIN_U32: Self = Self(8);
+    /// ID reserved for the built-in `u64` type.
+    pub const BUILTIN_U64: Self = Self(9);
+    /// ID reserved for the built-in `f32` type.
+    pub const BUILTIN_F32: Self = Self(10);
+    /// ID reserved for the built-in `f64` type.
+    pub const BUILTIN_F64: Self = Self(11);
+    /// ID reserved for the built-in `char` type.
+    pub const BUILTIN_CHAR: Self = Self(12);
+    /// ID reserved for the built-in `string` type.
+    pub const BUILTIN_STRING: Self = Self(13);
+    /// ID reserved for the built-in `bool` type.
+    pub const BUILTIN_BOOL: Self = Self(14);
+    /// ID reserved for the built-in `void` type.
+    pub const BUILTIN_VOID: Self = Self(15);
+    /// ID reserved for the built-in `nullptr` type.
+    pub const BUILTIN_NULLPTR: Self = Self(16);
 
     /// Creates an ID from its stable numeric representation.
     #[must_use]
