@@ -1102,38 +1102,7 @@ impl TypeChecker {
         let function_binding_id = self.lookup_binding_id(name);
         self.push_scope(ScopeKind::Function, Some(span.clone()));
         self.return_type_stack.push(resolved_return_type.clone());
-        for (source_parameter, param) in parameters.iter().zip(&resolved_parameters) {
-            self.declare_symbol(
-                Arc::clone(&param.name),
-                Symbol::Variable(VariableSymbol {
-                    name: Arc::clone(&param.name),
-                    ty: param.ty.clone(),
-                    mutable: true,
-                    defined_at: param.defined_at.clone(),
-                    last_assignment: None,
-                }),
-                &param.defined_at,
-            );
-            if self.capture_typed_facts
-                && let Some(binding_id) = self.lookup_binding_id(&param.name)
-            {
-                self.parameter_binding_ids.insert(Self::pointer_key(source_parameter), binding_id);
-                let ty = self
-                    .resolved_type_syntax
-                    .get(&Self::pointer_key(&source_parameter.type_annotation))
-                    .cloned()
-                    .unwrap_or_else(|| self.resolved_type(&param.ty));
-                self.typed_bindings.push(BindingDeclaration {
-                    id: binding_id,
-                    name: Arc::clone(&param.name),
-                    kind: BindingKind::Parameter,
-                    ty: Some(ty),
-                    signature: None,
-                    writable: Some(true),
-                    declaration_span: Some(param.defined_at.clone()),
-                });
-            }
-        }
+        self.declare_function_parameters(parameters, &resolved_parameters);
         if self.capture_typed_facts
             && let Some(binding_id) = function_binding_id
         {
@@ -1195,6 +1164,42 @@ impl TypeChecker {
         }
         self.return_type_stack.pop();
         self.pop_scope();
+    }
+
+    /// Declares function parameters in the current scope and records their typed bindings.
+    fn declare_function_parameters(&mut self, parameters: &[Parameter], resolved_parameters: &[ResolvedParameter]) {
+        for (source_parameter, param) in parameters.iter().zip(resolved_parameters) {
+            self.declare_symbol(
+                Arc::clone(&param.name),
+                Symbol::Variable(VariableSymbol {
+                    name: Arc::clone(&param.name),
+                    ty: param.ty.clone(),
+                    mutable: true,
+                    defined_at: param.defined_at.clone(),
+                    last_assignment: None,
+                }),
+                &param.defined_at,
+            );
+            if self.capture_typed_facts
+                && let Some(binding_id) = self.lookup_binding_id(&param.name)
+            {
+                self.parameter_binding_ids.insert(Self::pointer_key(source_parameter), binding_id);
+                let ty = self
+                    .resolved_type_syntax
+                    .get(&Self::pointer_key(&source_parameter.type_annotation))
+                    .cloned()
+                    .unwrap_or_else(|| self.resolved_type(&param.ty));
+                self.typed_bindings.push(BindingDeclaration {
+                    id: binding_id,
+                    name: Arc::clone(&param.name),
+                    kind: BindingKind::Parameter,
+                    ty: Some(ty),
+                    signature: None,
+                    writable: Some(true),
+                    declaration_span: Some(param.defined_at.clone()),
+                });
+            }
+        }
     }
 
     /// Type-checks the program entry point as a void function.
