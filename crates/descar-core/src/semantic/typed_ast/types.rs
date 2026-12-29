@@ -3,11 +3,6 @@
 use std::sync::Arc;
 
 use crate::location::source_span::SourceSpan;
-use crate::syntax::ast::{
-    assignment_op::AssignmentOp, binary_op::BinaryOp, literal_value::LiteralValue, unary_op::UnaryOp,
-    unary_op_side::UnaryOpSide,
-};
-
 use super::ids::{BindingId, SyntaxNodeId};
 
 /// A concrete type resolved by semantic analysis.
