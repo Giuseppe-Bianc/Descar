@@ -8,7 +8,8 @@ mod logging;
 use console::style;
 use descar_core::error::compile_error::CompileError;
 use descar_core::lex::lexer::{Lexer, lexer_tokenize_with_errors};
-use descar_core::semantic::type_checker::TypeChecker;
+use descar_core::semantic::type_checker::{TypeCheckOutcome, TypeChecker};
+use descar_core::semantic::typed_ast::statements::TypedCompilationUnit;
 use std::path::Path;
 use std::time::Instant;
 use std::{fs, process::ExitCode};
@@ -16,7 +17,6 @@ use std::{fs, process::ExitCode};
 use clap::{CommandFactory, Parser};
 use descar_cli::cli::{Args, Command, CompileArgs, OptimizationLevel};
 use descar_core::error::error_reporter::ErrorReporter;
-use descar_core::syntax::ast::CompilationUnit;
 use descar_core::syntax::parser::JsavParser;
 use tracing::{debug, error_span, info, trace, warn};
 
@@ -87,8 +87,8 @@ fn stop_frontend(stage: &'static str, error_reporter: &ErrorReporter, errors: Ve
 
 /// Lexes, parses, and type-checks source input.
 ///
-/// Returns the parsed statements when all stages succeed, or reports diagnostics and returns an error.
-fn run_frontend(file_path: &str, input: &str) -> Result<CompilationUnit, ()> {
+/// Returns the typed unit when all frontend stages succeed, or reports diagnostics and returns an error.
+fn run_frontend(file_path: &str, input: &str) -> Result<TypedCompilationUnit, ()> {
     trace!(source_len = input.len(), "lexing started");
     let mut lexer = Lexer::new(file_path, input);
     let (tokens, lexer_errors) = lexer_tokenize_with_errors(&mut lexer);
@@ -101,28 +101,30 @@ fn run_frontend(file_path: &str, input: &str) -> Result<CompilationUnit, ()> {
     }
 
     trace!(tokens = tokens.len(), "parsing started");
-    let (statements, parser_errors) = JsavParser::new(&tokens).parse();
+    let parsed = JsavParser::new(&tokens).parse_with_recovery();
     drop(tokens); // Release token vector before semantic analysis
-    debug!(statements = statements.len(), errors = parser_errors.len(), "parsing finished");
-    if !parser_errors.is_empty() {
-        stop_frontend("parsing", &error_reporter, parser_errors);
-        return Err(());
-    }
+    debug!(statements = parsed.unit.len(), errors = parsed.diagnostics.len(), "parsing finished");
 
-    trace!(statements = statements.len(), "type checking started");
+    trace!(statements = parsed.unit.len(), "type checking started");
     let mut type_checker = TypeChecker::new();
-    let type_checker_errors = type_checker.check(&statements.declarations);
-    debug!(errors = type_checker_errors.len(), "type checking finished");
-    if !type_checker_errors.is_empty() {
-        stop_frontend("type checking", &error_reporter, type_checker_errors);
+    let outcome = type_checker.analyze(&parsed);
+    let (typed_unit, semantic_errors) = match outcome {
+        TypeCheckOutcome::Success(unit) => (Some(unit), Vec::new()),
+        TypeCheckOutcome::Failure { diagnostics } => (None, diagnostics),
+    };
+    debug!(errors = semantic_errors.len(), "type checking finished");
+    let mut diagnostics = parsed.diagnostics;
+    diagnostics.extend(semantic_errors);
+    if !diagnostics.is_empty() {
+        stop_frontend("frontend", &error_reporter, diagnostics);
         return Err(());
     }
 
-    Ok(statements)
+    typed_unit.ok_or(())
 }
 
 /// Reads a source file and runs the frontend on it.
-fn analyze(path: &Path) -> Result<CompilationUnit, ()> {
+fn analyze(path: &Path) -> Result<TypedCompilationUnit, ()> {
     let input = read_input(path)?;
     let file_path_str = path_to_str(path)?;
     run_frontend(file_path_str, &input)

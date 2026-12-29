@@ -10,3 +10,4 @@
 
 pub mod symbol_table;
 pub mod type_checker;
+pub mod typed_ast;

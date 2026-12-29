@@ -46,6 +46,13 @@ fn parse(input: &str) -> (descar_core::syntax::ast::CompilationUnit, Vec<Compile
     (unit, errors)
 }
 
+fn parse_result(input: &str) -> descar_core::syntax::parser::ParserResult {
+    let mut lexer = Lexer::new("parser_test", input);
+    let (tokens, lexer_errors) = lexer_tokenize_with_errors(&mut lexer);
+    assert!(lexer_errors.is_empty(), "unexpected lexer errors: {lexer_errors:#?}");
+    JsavParser::new(&tokens).parse_with_recovery()
+}
+
 fn assert_no_errors(errors: &[CompileError]) {
     assert!(errors.is_empty(), "unexpected parser errors: {errors:#?}");
 }
@@ -55,6 +62,35 @@ fn assert_has_error(errors: &[CompileError], expected: ErrorCode) {
         errors.iter().any(|error| error.error_code() == Some(&expected)),
         "expected {expected:?} in parser errors: {errors:#?}"
     );
+}
+
+#[test]
+fn parser_result_reports_success_and_recovery_status() {
+    let successful = parse_result("main { var value: i32 = 1 }");
+    assert!(successful.diagnostics.is_empty());
+    assert!(!successful.recovered);
+
+    let recovered = parse_result("main { 1 + }");
+    assert!(!recovered.diagnostics.is_empty());
+    assert!(recovered.recovered);
+    assert_eq!(recovered.unit.len(), 1);
+}
+
+#[test]
+fn legacy_parse_matches_the_result_returning_parser_api() {
+    let input = "main { var value: i32 = 1 + }";
+
+    let mut lexer = Lexer::new("parser_test", input);
+    let (tokens, lexer_errors) = lexer_tokenize_with_errors(&mut lexer);
+    assert!(lexer_errors.is_empty());
+
+    let (legacy_unit, legacy_diagnostics) = JsavParser::new(&tokens).parse();
+    let result = JsavParser::new(&tokens).parse_with_recovery();
+
+    assert_eq!(legacy_unit, result.unit);
+    let legacy_diagnostics: Vec<_> = legacy_diagnostics.iter().map(ToString::to_string).collect();
+    let result_diagnostics: Vec<_> = result.diagnostics.iter().map(ToString::to_string).collect();
+    assert_eq!(legacy_diagnostics, result_diagnostics);
 }
 
 #[test]
