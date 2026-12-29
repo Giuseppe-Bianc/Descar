@@ -424,3 +424,81 @@ fn syntax_node_ids_are_unique_and_deterministic_with_source_spans() {
     let unique: std::collections::BTreeSet<_> = ids.iter().copied().collect();
     assert_eq!(ids.len(), unique.len(), "syntax node IDs must identify distinct typed nodes");
 }
+
+#[test]
+fn reusing_type_checker_for_analyze_resets_symbol_table() {
+    let mut checker = TypeChecker::new();
+    let first = parse(
+        "var prior_global: i64 = 1\n\
+         fun prior_fn(): i64 { return prior_global }",
+    );
+    let second = parse("main { var value: i64 = prior_fn() + prior_global }");
+
+    assert!(matches!(checker.analyze(&first), TypeCheckOutcome::Success(_)));
+
+    let TypeCheckOutcome::Failure { diagnostics } = checker.analyze(&second) else {
+        panic!("declarations from a prior analyzed unit must not leak into the next");
+    };
+    assert!(
+        diagnostics.iter().any(|diagnostic| diagnostic.to_string().contains("E2027")),
+        "expected undefined function diagnostic, got: {diagnostics:#?}"
+    );
+    assert!(
+        diagnostics.iter().any(|diagnostic| diagnostic.to_string().contains("E2023")),
+        "expected undefined variable diagnostic, got: {diagnostics:#?}"
+    );
+}
+
+#[test]
+fn unresolved_array_extent_reuses_syntax_node_id_across_materialization() {
+    let parsed = parse(
+        "main {\n\
+           var arr: i32[n] = nullptr\n\
+           arr\n\
+           nullptr as i32[m]\n\
+         }",
+    );
+    let outcome = TypeChecker::new().analyze(&parsed);
+    let TypeCheckOutcome::Success(typed) = outcome else {
+        panic!("expected a typed unit, got: {outcome:#?}");
+    };
+
+    let TypedStmt::MainFunction { body, .. } = &typed.declarations[0] else {
+        panic!("expected main declaration");
+    };
+    let TypedStmt::Block { statements, .. } = body.as_ref() else {
+        panic!("expected main block");
+    };
+
+    let TypedStmt::VariableDeclaration { bindings, .. } = &statements[0] else {
+        panic!("expected array variable declaration");
+    };
+    let TypedStmt::Expression { expr: var_ref, .. } = &statements[1] else {
+        panic!("expected variable reference expression");
+    };
+    assert_eq!(
+        var_ref.ty, bindings[0].resolved_type,
+        "variable reference type must reuse the declaration's unresolved array extent identity"
+    );
+
+    let TypedStmt::Expression { expr: cast_expr, .. } = &statements[2] else {
+        panic!("expected cast expression");
+    };
+    let TypedExprKind::Cast { target_type, .. } = &cast_expr.kind else {
+        panic!("expected cast node");
+    };
+    assert_eq!(
+        cast_expr.ty,
+        *target_type.as_ref(),
+        "cast expression type must reuse the cast target's unresolved array extent identity"
+    );
+
+    let (
+        ResolvedType::Array { size: TypedArraySize::SourceExpression { syntax_node_id: arr_id, .. }, .. },
+        ResolvedType::Array { size: TypedArraySize::SourceExpression { syntax_node_id: cast_id, .. }, .. },
+    ) = (&bindings[0].resolved_type, target_type.as_ref())
+    else {
+        panic!("expected unresolved source-expression array extents");
+    };
+    assert_ne!(arr_id, cast_id, "distinct unresolved array extents must have distinct syntax node IDs");
+}
