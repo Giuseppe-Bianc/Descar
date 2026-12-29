@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use crate::location::source_span::SourceSpan;
 use super::ids::{BindingId, SyntaxNodeId};
+use crate::location::source_span::SourceSpan;
 
 /// A concrete type resolved by semantic analysis.
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]

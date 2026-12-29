@@ -253,9 +253,9 @@ impl TypeChecker {
             .declarations
             .iter()
             .map(|statement| {
-                self.typed_statement_nodes.remove(&Self::pointer_key(statement)).unwrap_or_else(|| {
-                    panic!("semantic traversal did not materialize typed statement: {statement:#?}")
-                })
+                self.typed_statement_nodes
+                    .remove(&Self::pointer_key(statement))
+                    .unwrap_or_else(|| panic!("semantic traversal did not materialize typed statement: {statement:#?}"))
             })
             .collect();
         self.capture_typed_facts = false;
@@ -400,16 +400,23 @@ impl TypeChecker {
                         None => None,
                     };
                     let inferred_type = initializer.as_ref().map(|expr| expr.ty.clone());
-                    let resolved_type = written_type.clone().or_else(|| inferred_type.clone()).unwrap_or(declared_type.clone());
+                    let resolved_type =
+                        written_type.clone().or_else(|| inferred_type.clone()).unwrap_or_else(|| declared_type.clone());
                     let initializer_conversion = initializer.as_ref().and_then(|expr| {
-                        (expr.ty != resolved_type).then(|| Box::new(ConversionFact {
-                            source_type: expr.ty.clone(),
-                            destination_type: resolved_type.clone(),
-                            kind: Self::conversion_kind(&expr.ty, &resolved_type, ConversionKind::AssignmentCoercion),
-                            syntax_node_id: expr.metadata.syntax_node_id,
-                            span: expr.metadata.span.clone(),
-                            synthetic: true,
-                        }))
+                        (expr.ty != resolved_type).then(|| {
+                            Box::new(ConversionFact {
+                                source_type: expr.ty.clone(),
+                                destination_type: resolved_type.clone(),
+                                kind: Self::conversion_kind(
+                                    &expr.ty,
+                                    &resolved_type,
+                                    ConversionKind::AssignmentCoercion,
+                                ),
+                                syntax_node_id: expr.metadata.syntax_node_id,
+                                span: expr.metadata.span.clone(),
+                                synthetic: true,
+                            })
+                        })
                     });
                     let binding_id = *binding_ids.get(index)?;
                     let binding_metadata = self.next_node_metadata(&binding.span);
@@ -419,7 +426,11 @@ impl TypeChecker {
                         written_type: written_type.clone(),
                         inferred_type,
                         resolved_type: resolved_type.clone(),
-                        type_origin: if written_type.is_some() { TypeOrigin::ExplicitAnnotation } else { TypeOrigin::Inference },
+                        type_origin: if written_type.is_some() {
+                            TypeOrigin::ExplicitAnnotation
+                        } else {
+                            TypeOrigin::Inference
+                        },
                         writable: *is_mutable,
                         initializer,
                         initializer_conversion,
@@ -462,9 +473,10 @@ impl TypeChecker {
                     binding_id,
                     name: Arc::clone(name),
                     parameters: typed_parameters,
-                    written_return_type: (!matches!(return_type, TypeSyntax::Void)).then(|| resolved_return_type.clone()),
+                    written_return_type: (!matches!(return_type, TypeSyntax::Void))
+                        .then(|| resolved_return_type.clone()),
                     inferred_return_type: None,
-                    resolved_return_type: Box::new(resolved_return_type.clone()),
+                    resolved_return_type: Box::new(resolved_return_type),
                     return_type_origin: if matches!(return_type, TypeSyntax::Void) {
                         TypeOrigin::BuiltIn
                     } else {
@@ -494,7 +506,12 @@ impl TypeChecker {
                     )),
                 };
                 let metadata = self.next_node_metadata(span);
-                Some(TypedStmt::If { condition: Box::new(condition), then_branch: Box::new(then_branch), else_branch, metadata })
+                Some(TypedStmt::If {
+                    condition: Box::new(condition),
+                    then_branch: Box::new(then_branch),
+                    else_branch,
+                    metadata,
+                })
             }
             Stmt::While { condition, body, span } => {
                 let condition = self.typed_expression_nodes.get(&Self::pointer_key(condition.as_ref()))?.clone();
@@ -504,7 +521,9 @@ impl TypeChecker {
             }
             Stmt::For { initializer, condition, increment, body, span } => {
                 let initializer = match initializer {
-                    Some(stmt) => Some(Box::new(self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone())),
+                    Some(stmt) => {
+                        Some(Box::new(self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone()))
+                    }
                     None => None,
                 };
                 let condition = match condition {
@@ -535,14 +554,16 @@ impl TypeChecker {
                 let expected = self.return_type_stack.last().cloned().map(|ty| self.resolved_type(&ty));
                 let conversion = value.as_ref().and_then(|expr| {
                     expected.as_ref().and_then(|expected| {
-                        (expr.ty != *expected).then(|| Box::new(ConversionFact {
-                            source_type: expr.ty.clone(),
-                            destination_type: expected.clone(),
-                            kind: Self::conversion_kind(&expr.ty, expected, ConversionKind::ReturnCoercion),
-                            syntax_node_id: expr.metadata.syntax_node_id,
-                            span: expr.metadata.span.clone(),
-                            synthetic: true,
-                        }))
+                        (expr.ty != *expected).then(|| {
+                            Box::new(ConversionFact {
+                                source_type: expr.ty.clone(),
+                                destination_type: expected.clone(),
+                                kind: Self::conversion_kind(&expr.ty, expected, ConversionKind::ReturnCoercion),
+                                syntax_node_id: expr.metadata.syntax_node_id,
+                                span: expr.metadata.span.clone(),
+                                synthetic: true,
+                            })
+                        })
                     })
                 });
                 let metadata = self.next_node_metadata(span);
@@ -593,7 +614,12 @@ impl TypeChecker {
                     conversions: Vec::new(),
                 });
                 (
-                    TypedExprKind::Unary { operator: *op, side: *side, operand: Box::new(operand), operation: Some(operation) },
+                    TypedExprKind::Unary {
+                        operator: *op,
+                        side: *side,
+                        operand: Box::new(operand),
+                        operation: Some(operation),
+                    },
                     ValueCategory::RValue,
                 )
             }
@@ -614,14 +640,16 @@ impl TypeChecker {
             Expr::Cast { expr, target_type, .. } => {
                 let expr = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
                 let target_type = self.resolved_type_syntax.get(&Self::pointer_key(target_type))?.clone();
-                let conversion = (expr.ty != target_type).then(|| Box::new(ConversionFact {
-                    source_type: expr.ty.clone(),
-                    destination_type: target_type.clone(),
-                    kind: ConversionKind::ExplicitCast,
-                    syntax_node_id: metadata.syntax_node_id,
-                    span: metadata.span.clone(),
-                    synthetic: false,
-                }));
+                let conversion = (expr.ty != target_type).then(|| {
+                    Box::new(ConversionFact {
+                        source_type: expr.ty.clone(),
+                        destination_type: target_type.clone(),
+                        kind: ConversionKind::ExplicitCast,
+                        syntax_node_id: metadata.syntax_node_id,
+                        span: metadata.span.clone(),
+                        synthetic: false,
+                    })
+                });
                 (
                     TypedExprKind::Cast { expr: Box::new(expr), target_type: Box::new(target_type), conversion },
                     ValueCategory::RValue,
@@ -630,17 +658,19 @@ impl TypeChecker {
             Expr::Assign { op, target, value, .. } => {
                 let target = self.typed_expression_nodes.get(&Self::pointer_key(target.as_ref()))?.clone();
                 let value = self.typed_expression_nodes.get(&Self::pointer_key(value.as_ref()))?.clone();
-                let conversion = (value.ty != target.ty).then(|| Box::new(ConversionFact {
-                    source_type: value.ty.clone(),
-                    destination_type: target.ty.clone(),
-                    kind: Self::conversion_kind(&value.ty, &target.ty, ConversionKind::AssignmentCoercion),
-                    syntax_node_id: value.metadata.syntax_node_id,
-                    span: value.metadata.span.clone(),
-                    synthetic: true,
-                }));
-                let operation = op.compound_binary_op().map(|binary_op| {
-                    Box::new(Self::binary_operation_facts(binary_op, &target, &value, &target.ty))
+                let conversion = (value.ty != target.ty).then(|| {
+                    Box::new(ConversionFact {
+                        source_type: value.ty.clone(),
+                        destination_type: target.ty.clone(),
+                        kind: Self::conversion_kind(&value.ty, &target.ty, ConversionKind::AssignmentCoercion),
+                        syntax_node_id: value.metadata.syntax_node_id,
+                        span: value.metadata.span.clone(),
+                        synthetic: true,
+                    })
                 });
+                let operation = op
+                    .compound_binary_op()
+                    .map(|binary_op| Box::new(Self::binary_operation_facts(binary_op, &target, &value, &target.ty)));
                 (
                     TypedExprKind::Assignment {
                         operator: *op,
@@ -667,15 +697,22 @@ impl TypeChecker {
                         .parameters
                         .get(index)
                         .map_or_else(|| value.ty.clone(), |parameter| parameter.ty.clone());
-                    let conversion = (value.ty != expected_type).then(|| Box::new(ConversionFact {
-                        source_type: value.ty.clone(),
-                        destination_type: expected_type.clone(),
-                        kind: Self::conversion_kind(&value.ty, &expected_type, ConversionKind::ArgumentCoercion),
-                        syntax_node_id: value.metadata.syntax_node_id,
-                        span: value.metadata.span.clone(),
-                        synthetic: true,
-                    }));
-                    typed_arguments.push(TypedCallArgument { actual_type: value.ty.clone(), expected_type, value, conversion });
+                    let conversion = (value.ty != expected_type).then(|| {
+                        Box::new(ConversionFact {
+                            source_type: value.ty.clone(),
+                            destination_type: expected_type.clone(),
+                            kind: Self::conversion_kind(&value.ty, &expected_type, ConversionKind::ArgumentCoercion),
+                            syntax_node_id: value.metadata.syntax_node_id,
+                            span: value.metadata.span.clone(),
+                            synthetic: true,
+                        })
+                    });
+                    typed_arguments.push(TypedCallArgument {
+                        actual_type: value.ty.clone(),
+                        expected_type,
+                        value,
+                        conversion,
+                    });
                 }
                 let Expr::Variable { name, .. } = callee.as_ref() else { return None };
                 (
@@ -1084,10 +1121,8 @@ impl TypeChecker {
                 .iter()
                 .zip(&resolved_parameters)
                 .filter_map(|(source_parameter, parameter)| {
-                    self.parameter_binding_ids
-                        .get(&Self::pointer_key(source_parameter))
-                        .copied()
-                        .map(|parameter_id| crate::semantic::typed_ast::bindings::ResolvedParameter {
+                    self.parameter_binding_ids.get(&Self::pointer_key(source_parameter)).copied().map(|parameter_id| {
+                        crate::semantic::typed_ast::bindings::ResolvedParameter {
                             binding_id: parameter_id,
                             name: Arc::clone(&parameter.name),
                             ty: self
@@ -1095,10 +1130,12 @@ impl TypeChecker {
                                 .get(&Self::pointer_key(&source_parameter.type_annotation))
                                 .cloned()
                                 .unwrap_or_else(|| self.resolved_type(&parameter.ty)),
-                        })
+                        }
+                    })
                 })
                 .collect();
-            let signature = ResolvedFunctionSignature { parameters: signature_parameters, return_type: return_type.clone() };
+            let signature =
+                ResolvedFunctionSignature { parameters: signature_parameters, return_type: return_type.clone() };
             self.typed_function_signatures.insert(binding_id, signature.clone());
             self.typed_bindings.push(BindingDeclaration {
                 id: binding_id,
@@ -1113,10 +1150,10 @@ impl TypeChecker {
         match body {
             Stmt::Block { statements, .. } => {
                 self.visit_statements(statements);
-                if self.capture_typed_facts {
-                    if let Some(typed_body) = self.materialize_typed_statement(body) {
-                        self.typed_statement_nodes.insert(Self::pointer_key(body), typed_body);
-                    }
+                if self.capture_typed_facts
+                    && let Some(typed_body) = self.materialize_typed_statement(body)
+                {
+                    self.typed_statement_nodes.insert(Self::pointer_key(body), typed_body);
                 }
             }
             _ => self.visit_stmt(body),

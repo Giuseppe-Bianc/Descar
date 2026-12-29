@@ -138,7 +138,9 @@ fn nonliteral_array_sizes_keep_an_owned_expression_tree() {
     let TypedStmt::Function { parameters, .. } = &typed.declarations[0] else {
         panic!("expected a function declaration");
     };
-    let ResolvedType::Array { size: TypedArraySize::SourceExpression { expression }, .. } = &parameters[0].resolved_type else {
+    let ResolvedType::Array { size: TypedArraySize::SourceExpression { expression }, .. } =
+        &parameters[0].resolved_type
+    else {
         panic!("expected a nonliteral array-size expression");
     };
     let OwnedArraySizeExpressionKind::Binary { left, operator, right } = &expression.kind else {
