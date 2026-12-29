@@ -216,6 +216,12 @@ impl TypeChecker {
     }
 
     /// Analyzes parser output and returns a typed unit only when the complete input is valid.
+    ///
+    /// # Panics
+    ///
+    /// Panics if semantic traversal fails to materialize a typed node for a top-level
+    /// declaration when returning [`TypeCheckOutcome::Success`]. This indicates an
+    /// internal compiler invariant violation.
     pub fn analyze(&mut self, parsed: &ParserResult) -> TypeCheckOutcome {
         self.reset_typed_facts();
         self.capture_typed_facts = true;
