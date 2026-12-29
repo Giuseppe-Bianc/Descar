@@ -400,7 +400,7 @@ impl TypeChecker {
     fn materialize_typed_statement(&mut self, statement: &Stmt) -> Option<TypedStmt> {
         match statement {
             Stmt::Expression { expr } => {
-                let typed_expr = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
+                let typed_expr = self.typed_expression_nodes.remove(&Self::pointer_key(expr.as_ref()))?;
                 let metadata = self.next_node_metadata(expr.span());
                 Some(TypedStmt::Expression { expr: Box::new(typed_expr), metadata })
             }
@@ -416,20 +416,20 @@ impl TypeChecker {
             }
             Stmt::MainFunction { body, span } => {
                 let binding_id = *self.statement_binding_ids.get(&Self::pointer_key(statement))?.first()?;
-                let typed_body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
+                let typed_body = self.typed_statement_nodes.remove(&Self::pointer_key(body.as_ref()))?;
                 let metadata = self.next_node_metadata(span);
                 Some(TypedStmt::MainFunction { binding_id, body: Box::new(typed_body), metadata })
             }
             Stmt::If { condition, then_branch, else_branch, span } => {
-                let condition = self.typed_expression_nodes.get(&Self::pointer_key(condition.as_ref()))?.clone();
-                let then_branch = self.typed_statement_nodes.get(&Self::pointer_key(then_branch.as_ref()))?.clone();
+                let condition = self.typed_expression_nodes.remove(&Self::pointer_key(condition.as_ref()))?;
+                let then_branch = self.typed_statement_nodes.remove(&Self::pointer_key(then_branch.as_ref()))?;
                 let else_branch = match else_branch {
                     ElseBranch::None => TypedElseBranch::None,
                     ElseBranch::Block(stmt) => TypedElseBranch::Block(Box::new(
-                        self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone(),
+                        self.typed_statement_nodes.remove(&Self::pointer_key(stmt.as_ref()))?,
                     )),
                     ElseBranch::ElseIf(stmt) => TypedElseBranch::ElseIf(Box::new(
-                        self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone(),
+                        self.typed_statement_nodes.remove(&Self::pointer_key(stmt.as_ref()))?,
                     )),
                 };
                 let metadata = self.next_node_metadata(span);
@@ -441,34 +441,32 @@ impl TypeChecker {
                 })
             }
             Stmt::While { condition, body, span } => {
-                let condition = self.typed_expression_nodes.get(&Self::pointer_key(condition.as_ref()))?.clone();
-                let body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
+                let condition = self.typed_expression_nodes.remove(&Self::pointer_key(condition.as_ref()))?;
+                let body = self.typed_statement_nodes.remove(&Self::pointer_key(body.as_ref()))?;
                 let metadata = self.next_node_metadata(span);
                 Some(TypedStmt::While { condition: Box::new(condition), body: Box::new(body), metadata })
             }
             Stmt::For { initializer, condition, increment, body, span } => {
                 let initializer = match initializer {
-                    Some(stmt) => {
-                        Some(Box::new(self.typed_statement_nodes.get(&Self::pointer_key(stmt.as_ref()))?.clone()))
-                    }
+                    Some(stmt) => Some(Box::new(self.typed_statement_nodes.remove(&Self::pointer_key(stmt.as_ref()))?)),
                     None => None,
                 };
                 let condition = match condition {
-                    Some(expr) => Some(Box::new(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone())),
+                    Some(expr) => Some(Box::new(self.typed_expression_nodes.remove(&Self::pointer_key(expr))?)),
                     None => None,
                 };
                 let increment = match increment {
-                    Some(expr) => Some(Box::new(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone())),
+                    Some(expr) => Some(Box::new(self.typed_expression_nodes.remove(&Self::pointer_key(expr))?)),
                     None => None,
                 };
-                let body = self.typed_statement_nodes.get(&Self::pointer_key(body.as_ref()))?.clone();
+                let body = self.typed_statement_nodes.remove(&Self::pointer_key(body.as_ref()))?;
                 let metadata = self.next_node_metadata(span);
                 Some(TypedStmt::For { initializer, condition, increment, body: Box::new(body), metadata })
             }
             Stmt::Block { statements, span } => {
                 let typed_statements = statements
                     .iter()
-                    .map(|stmt| self.typed_statement_nodes.get(&Self::pointer_key(stmt)).cloned())
+                    .map(|stmt| self.typed_statement_nodes.remove(&Self::pointer_key(stmt)))
                     .collect::<Option<Vec<_>>>()?;
                 let metadata = self.next_node_metadata(span);
                 Some(TypedStmt::Block { statements: typed_statements, metadata })
@@ -496,7 +494,7 @@ impl TypeChecker {
         let mut typed_bindings = Vec::with_capacity(bindings.len());
         for (index, binding) in bindings.iter().enumerate() {
             let initializer = match binding.initializer.as_ref() {
-                Some(expr) => Some(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone()),
+                Some(expr) => Some(self.typed_expression_nodes.remove(&Self::pointer_key(expr))?),
                 None => None,
             };
             let inferred_type = initializer.as_ref().map(|expr| expr.ty.clone());
@@ -567,7 +565,7 @@ impl TypeChecker {
                 metadata,
             });
         }
-        let typed_body = self.typed_statement_nodes.get(&Self::pointer_key(body))?.clone();
+        let typed_body = self.typed_statement_nodes.remove(&Self::pointer_key(body))?;
         let metadata = self.next_node_metadata(span);
         Some(TypedStmt::Function {
             binding_id,
@@ -589,7 +587,7 @@ impl TypeChecker {
 
     fn materialize_return(&mut self, value: Option<&Expr>, span: &SourceSpan) -> Option<TypedStmt> {
         let value = match value {
-            Some(expr) => Some(Box::new(self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone())),
+            Some(expr) => Some(Box::new(self.typed_expression_nodes.remove(&Self::pointer_key(expr))?)),
             None => None,
         };
         let expected = self.return_type_stack.last().cloned().map(|ty| self.resolved_type(&ty));
@@ -622,19 +620,19 @@ impl TypeChecker {
                 (TypedExprKind::VariableReference { binding_id, name: Arc::clone(name) }, ValueCategory::LValue)
             }
             Expr::Grouping { expr, .. } => {
-                let expr = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
+                let expr = self.typed_expression_nodes.remove(&Self::pointer_key(expr.as_ref()))?;
                 let category = expr.category;
                 (TypedExprKind::Grouping { expr: Box::new(expr) }, category)
             }
             Expr::ArrayLiteral { elements, .. } => {
                 let elements = elements
                     .iter()
-                    .map(|expr| self.typed_expression_nodes.get(&Self::pointer_key(expr)).cloned())
+                    .map(|expr| self.typed_expression_nodes.remove(&Self::pointer_key(expr)))
                     .collect::<Option<Vec<_>>>()?;
                 (TypedExprKind::ArrayLiteral { elements }, ValueCategory::RValue)
             }
             Expr::Unary { op, side, expr, .. } => {
-                let operand = self.typed_expression_nodes.get(&Self::pointer_key(expr.as_ref()))?.clone();
+                let operand = self.typed_expression_nodes.remove(&Self::pointer_key(expr.as_ref()))?;
                 let operation = Box::new(TypedOperationFacts {
                     operator: TypedOperator::Unary(*op),
                     left_type: operand.ty.clone(),
@@ -655,8 +653,8 @@ impl TypeChecker {
                 )
             }
             Expr::Binary { left, op, right, .. } => {
-                let left = self.typed_expression_nodes.get(&Self::pointer_key(left.as_ref()))?.clone();
-                let right = self.typed_expression_nodes.get(&Self::pointer_key(right.as_ref()))?.clone();
+                let left = self.typed_expression_nodes.remove(&Self::pointer_key(left.as_ref()))?;
+                let right = self.typed_expression_nodes.remove(&Self::pointer_key(right.as_ref()))?;
                 let operation = Self::binary_operation_facts(*op, &left, &right, &ty);
                 (
                     TypedExprKind::Binary {
@@ -678,8 +676,8 @@ impl TypeChecker {
                 (self.materialize_call_expr(Self::pointer_key(expression), callee, arguments)?, ValueCategory::RValue)
             }
             Expr::ArrayAccess { array, index, .. } => {
-                let array = self.typed_expression_nodes.get(&Self::pointer_key(array.as_ref()))?.clone();
-                let index = self.typed_expression_nodes.get(&Self::pointer_key(index.as_ref()))?.clone();
+                let array = self.typed_expression_nodes.remove(&Self::pointer_key(array.as_ref()))?;
+                let index = self.typed_expression_nodes.remove(&Self::pointer_key(index.as_ref()))?;
                 (
                     TypedExprKind::ArrayAccess {
                         array: Box::new(array),
@@ -694,9 +692,9 @@ impl TypeChecker {
     }
 
     fn materialize_cast_expr(
-        &self, expr: &Expr, target_type: &TypeSyntax, metadata: &TypedNodeMetadata,
+        &mut self, expr: &Expr, target_type: &TypeSyntax, metadata: &TypedNodeMetadata,
     ) -> Option<TypedExprKind> {
-        let expr = self.typed_expression_nodes.get(&Self::pointer_key(expr))?.clone();
+        let expr = self.typed_expression_nodes.remove(&Self::pointer_key(expr))?;
         let target_type = self.resolved_type_syntax.get(&Self::pointer_key(target_type))?.clone();
         let conversion = (expr.ty != target_type).then(|| {
             Box::new(ConversionFact {
@@ -711,9 +709,9 @@ impl TypeChecker {
         Some(TypedExprKind::Cast { expr: Box::new(expr), target_type: Box::new(target_type), conversion })
     }
 
-    fn materialize_assign_expr(&self, op: AssignmentOp, target: &Expr, value: &Expr) -> Option<TypedExprKind> {
-        let target = self.typed_expression_nodes.get(&Self::pointer_key(target))?.clone();
-        let value = self.typed_expression_nodes.get(&Self::pointer_key(value))?.clone();
+    fn materialize_assign_expr(&mut self, op: AssignmentOp, target: &Expr, value: &Expr) -> Option<TypedExprKind> {
+        let target = self.typed_expression_nodes.remove(&Self::pointer_key(target))?;
+        let value = self.typed_expression_nodes.remove(&Self::pointer_key(value))?;
         let conversion = (value.ty != target.ty).then(|| {
             Box::new(ConversionFact {
                 source_type: value.ty.clone(),
@@ -741,12 +739,12 @@ impl TypeChecker {
         })
     }
 
-    fn materialize_call_expr(&self, call_key: usize, callee: &Expr, arguments: &[Expr]) -> Option<TypedExprKind> {
+    fn materialize_call_expr(&mut self, call_key: usize, callee: &Expr, arguments: &[Expr]) -> Option<TypedExprKind> {
         let binding_id = *self.call_binding_ids.get(&call_key)?;
         let signature = self.typed_function_signatures.get(&binding_id)?.clone();
         let mut typed_arguments = Vec::with_capacity(arguments.len());
         for (index, argument) in arguments.iter().enumerate() {
-            let value = self.typed_expression_nodes.get(&Self::pointer_key(argument))?.clone();
+            let value = self.typed_expression_nodes.remove(&Self::pointer_key(argument))?;
             let expected_type =
                 signature.parameters.get(index).map_or_else(|| value.ty.clone(), |parameter| parameter.ty.clone());
             let conversion = (value.ty != expected_type).then(|| {
@@ -768,17 +766,17 @@ impl TypeChecker {
         })
     }
 
-    fn ensure_typed_target(&mut self, expression: &Expr) -> Option<TypedExpr> {
+    fn ensure_typed_target(&mut self, expression: &Expr) -> Option<()> {
         let key = Self::pointer_key(expression);
-        if let Some(typed) = self.typed_expression_nodes.get(&key) {
-            return Some(typed.clone());
+        if self.typed_expression_nodes.contains_key(&key) {
+            return Some(());
         }
         if let Expr::Grouping { expr, .. } = expression {
             self.ensure_typed_target(expr)?;
         }
         let typed = self.materialize_typed_expression(expression)?;
-        self.typed_expression_nodes.insert(key, typed.clone());
-        Some(typed)
+        self.typed_expression_nodes.insert(key, typed);
+        Some(())
     }
     fn binary_operation_facts(
         operator: BinaryOp, left: &TypedExpr, right: &TypedExpr, result_type: &ResolvedType,
@@ -2477,5 +2475,44 @@ mod tests {
 
         assert!(errors.iter().any(|error| error.error_code() == Some(&ErrorCode::E2018)));
         assert!(!errors.iter().any(|error| error.error_code() == Some(&ErrorCode::E2024)));
+    }
+
+    #[test]
+    fn analyze_consumes_all_cached_typed_nodes() {
+        let source = "\
+            fun identity(value: i32): i32 { return value }\n\
+            main {\n\
+              var items: i32[2] = {1i32, 2i32}\n\
+              var idx: i32 = 0i32\n\
+              {\n\
+                { items[idx] = identity((idx + 1i32) as i32) }\n\
+                ((items[idx]))++\n\
+                items[idx] += 1i32\n\
+              }\n\
+              if (idx == 0i32) { idx++ } else if (idx == 1i32) { idx-- } else { idx = 0i32 }\n\
+              while (idx < 2i32) { idx++ }\n\
+              for (var i: i32 = 0i32; i < 2i32; i++) { items[i] = i }\n\
+            }";
+        let mut lexer = crate::lex::lexer::Lexer::new("consume_cache_test", source);
+        let (tokens, lex_errors) = crate::lex::lexer::lexer_tokenize_with_errors(&mut lexer);
+        assert!(lex_errors.is_empty(), "unexpected lexer errors: {lex_errors:#?}");
+        let parsed = crate::syntax::parser::JsavParser::new(&tokens).parse_with_recovery();
+        assert!(parsed.diagnostics.is_empty(), "unexpected parser errors: {:#?}", parsed.diagnostics);
+        assert!(!parsed.recovered, "unexpected parser recovery");
+        let mut checker = TypeChecker::new();
+
+        let outcome = checker.analyze(&parsed);
+
+        assert!(matches!(outcome, TypeCheckOutcome::Success(_)), "expected success, got: {outcome:#?}");
+        assert!(
+            checker.typed_statement_nodes.is_empty(),
+            "expected all cached statement nodes to be consumed, found {}",
+            checker.typed_statement_nodes.len()
+        );
+        assert!(
+            checker.typed_expression_nodes.is_empty(),
+            "expected all cached expression nodes to be consumed, found {}",
+            checker.typed_expression_nodes.len()
+        );
     }
 }
