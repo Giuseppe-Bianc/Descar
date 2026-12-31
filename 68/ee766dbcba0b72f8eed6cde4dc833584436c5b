@@ -1,0 +1,18 @@
+crates/descar-core/src/semantic/typed_ast/expressions.rs
+  h_361662506da91f 16,43
+crates/descar-core/src/semantic/typed_ast/types.rs
+  h_361662506da91f 87
+crates/descar-core/src/semantic/typed_ast/bindings.rs
+  h_361662506da91f 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.16",
+  "base_commit_sha": "68ee766dbcba0b72f8eed6cde4dc833584436c5b",
+  "prompts": {},
+  "humans": {
+    "h_361662506da91f": {
+      "author": "GIUSEPPE BIANCONI <gbianconi3@gmail.com>"
+    }
+  }
+}
