@@ -84,6 +84,7 @@ pub enum TypedArraySize {
 }
 
 /// Source or semantic origin of a resolved declaration type.
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq, Ord, PartialOrd)]
 pub enum TypeOrigin {
     /// The source declaration contains a type annotation.

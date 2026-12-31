@@ -13,6 +13,7 @@ use crate::{
 use super::{bindings::ResolvedFunctionSignature, ids::BindingId, statements::TypedNodeMetadata, types::ResolvedType};
 
 /// Whether an expression denotes assignable storage or a computed value.
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq)]
 pub enum ValueCategory {
     /// A writable or potentially writable location.
@@ -39,6 +40,7 @@ pub struct ConversionFact {
 }
 
 /// Kind of conversion represented in a typed node.
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq)]
 pub enum ConversionKind {
     /// Implicit numeric promotion.

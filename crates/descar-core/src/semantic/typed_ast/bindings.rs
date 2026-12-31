@@ -7,6 +7,7 @@ use crate::location::source_span::SourceSpan;
 use super::{ids::BindingId, types::ResolvedType};
 
 /// Kind of declaration represented by a binding record.
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq, Ord, PartialOrd)]
 pub enum BindingKind {
     /// Mutable or immutable source variable.
