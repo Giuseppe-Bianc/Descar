@@ -18,6 +18,23 @@ use crate::tokens::token_kind::TokenKind;
 use std::sync::Arc;
 use tracing::warn;
 
+/// The syntax tree and parser status produced by one parse.
+///
+/// The legacy [`JsavParser::parse`] API remains available and returns the
+/// `unit` and `diagnostics` fields as its original tuple. `recovered` is true
+/// when parsing reported a syntax error or synthesized a recovery expression.
+#[derive(Debug)]
+pub struct ParserResult {
+    /// The parsed compilation unit, including any syntax retained for analysis.
+    pub unit: CompilationUnit,
+    /// Diagnostics produced while parsing.
+    pub diagnostics: Vec<CompileError>,
+    /// Whether parsing took an error recovery path.
+    pub recovered: bool,
+    /// Source spans of syntax errors and synthesized recovery expressions.
+    pub recovery_spans: Vec<SourceSpan>,
+}
+
 /// Parser that converts a slice of tokens into a compilation unit.
 ///
 /// The parser is a recursive descent parser. It parses expressions with binding powers (see
@@ -30,6 +47,10 @@ pub struct JsavParser<'a> {
     current: usize,
     /// The errors that the parser has found.
     errors: Vec<CompileError>,
+    /// Whether parsing retained or synthesized syntax after an error.
+    recovered: bool,
+    /// Locations that identify parser recovery paths.
+    recovery_spans: Vec<SourceSpan>,
     /// The number of active calls of `parse_expr`.
     recursion_depth: usize,
     /// Whether the parser has accepted a `main` declaration.
@@ -57,6 +78,7 @@ impl<'a> JsavParser<'a> {
         if self.recursion_depth > Self::MAX_RECURSION_DEPTH {
             if let Some(token) = self.peek() {
                 warn!(depth = self.recursion_depth, "parser recursion limit exceeded");
+                self.mark_recovered(token.span.clone());
                 self.errors.push(CompileError::SyntaxError {
                     code: Some(ErrorCode::E1001),
                     message: "Maximum recursion depth exceeded".into(),
@@ -95,6 +117,8 @@ impl<'a> JsavParser<'a> {
             tokens,
             current: 0,
             errors: Vec::new(),
+            recovered: false,
+            recovery_spans: Vec::new(),
             recursion_depth: 0,
             main_declared: false,
             stmt_stack: Vec::new(),
@@ -118,7 +142,17 @@ impl<'a> JsavParser<'a> {
     /// unit, also when the list has errors. The span of the unit goes from the first to the last
     /// declaration. The span is the default span if the unit has no declaration.
     #[must_use]
-    pub fn parse(mut self) -> (CompilationUnit, Vec<CompileError>) {
+    pub fn parse(self) -> (CompilationUnit, Vec<CompileError>) {
+        let result = self.parse_with_recovery();
+        (result.unit, result.diagnostics)
+    }
+
+    /// Parses all tokens and reports whether syntax recovery was used.
+    ///
+    /// This additive API preserves the syntax tree and diagnostics returned by
+    /// [`Self::parse`], while exposing recovery status for semantic analysis.
+    #[must_use]
+    pub fn parse_with_recovery(mut self) -> ParserResult {
         while !self.is_at_end() {
             let Some(token) = self.peek() else { break };
             let before = self.current;
@@ -156,6 +190,7 @@ impl<'a> JsavParser<'a> {
             if let Some(declaration) = declaration {
                 self.stmt_stack.push(declaration);
             } else if !self.is_at_end() && self.current == before {
+                self.mark_recovered(token.span.clone());
                 self.advance();
             }
         }
@@ -166,7 +201,12 @@ impl<'a> JsavParser<'a> {
             .first()
             .zip(declarations.last())
             .map_or_else(SourceSpan::default, |(first, last)| first.span().merge(last.span()));
-        (CompilationUnit::new(declarations, unit_span), self.errors)
+        ParserResult {
+            unit: CompilationUnit::new(declarations, unit_span),
+            diagnostics: self.errors,
+            recovered: self.recovered,
+            recovery_spans: self.recovery_spans,
+        }
     }
 
     /// Parses one statement.
@@ -396,6 +436,7 @@ impl<'a> JsavParser<'a> {
                         span: invalid_stmt.span().clone(),
                         help: Some(Arc::from("The else branch must be a block or else-if")),
                     });
+                    self.mark_recovered(invalid_stmt.span().clone());
                     ElseBranch::None
                 }
                 None => ElseBranch::None,
@@ -829,6 +870,7 @@ impl<'a> JsavParser<'a> {
                 span: expr.span().clone(),
                 help: Some("Add a supported type after 'as'".into()),
             });
+            self.mark_recovered(expr.span().clone());
             return None;
         };
         if self.is_at_end() {
@@ -863,6 +905,7 @@ impl<'a> JsavParser<'a> {
             span: left.span().clone(),
             help: Some(Arc::from(help_msg)),
         });
+        self.mark_recovered(left.span().clone());
     }
 
     /// Parses a prefix operation.
@@ -872,7 +915,7 @@ impl<'a> JsavParser<'a> {
     /// operand is already stored.
     fn parse_unary(&mut self, op: UnaryOp, token: &Token) -> Expr {
         let rbp = Precedence::unary_binding_power(token).right;
-        let expr = self.parse_expr(rbp).unwrap_or_else(|| Expr::null_expr(token.span.clone()));
+        let expr = self.parse_expr(rbp).unwrap_or_else(|| self.recovery_null_expr(token.span.clone()));
         Expr::Unary { op, side: UnaryOpSide::Prefix, span: token.span.merge(expr.span()), expr: Box::new(expr) }
     }
 
@@ -915,6 +958,7 @@ impl<'a> JsavParser<'a> {
         let op = match BinaryOp::get_op(token) {
             Ok(op) => op,
             Err(e) => {
+                self.mark_recovered(token.span.clone());
                 self.errors.push(e);
                 return None;
             }
@@ -922,7 +966,7 @@ impl<'a> JsavParser<'a> {
 
         let right = self
             .parse_expr(Precedence::binding_power(token).right)
-            .unwrap_or_else(|| Expr::null_expr(token.span.clone()));
+            .unwrap_or_else(|| self.recovery_null_expr(token.span.clone()));
         let span = left.span().merge(right.span());
         Some(Expr::Binary { left: Box::new(left), op, right: Box::new(right), span })
     }
@@ -948,13 +992,14 @@ impl<'a> JsavParser<'a> {
         let op = match AssignmentOp::get_op(token) {
             Ok(op) => op,
             Err(error) => {
+                self.mark_recovered(token.span.clone());
                 self.errors.push(error);
                 return None;
             }
         };
         let value = self
             .parse_expr(Precedence::binding_power(token).right)
-            .unwrap_or_else(|| Expr::null_expr(token.span.clone()));
+            .unwrap_or_else(|| self.recovery_null_expr(token.span.clone()));
 
         let span = left.span().merge(value.span());
 
@@ -989,7 +1034,7 @@ impl<'a> JsavParser<'a> {
     /// index is a null pointer literal. If `]` is missing, the function stores error `E1004` and
     /// returns `None`.
     fn parse_array_access(&mut self, array: Expr, start_token: &Token) -> Option<Expr> {
-        let index = self.parse_expr(0).unwrap_or_else(|| Expr::null_expr(start_token.span.clone()));
+        let index = self.parse_expr(0).unwrap_or_else(|| self.recovery_null_expr(start_token.span.clone()));
         if !self.expect(&TokenKind::CloseBracket, "end of array access") {
             return None;
         }
@@ -1017,6 +1062,7 @@ impl<'a> JsavParser<'a> {
     fn syntax_error(
         &mut self, message: impl std::fmt::Display, token: &Token, help: Option<&str>, error_code: Option<ErrorCode>,
     ) {
+        self.mark_recovered(token.span.clone());
         self.errors.push(CompileError::SyntaxError {
             code: error_code,
             message: Arc::from(format!("{message}: {}", token.kind)),
@@ -1049,6 +1095,7 @@ impl<'a> JsavParser<'a> {
             || format!("Expected {kind} in {context}, found end of input."),
             |t| format!("Expected {kind} in {context}, found {}.", t.kind),
         );
+        self.mark_recovered(span.clone());
         self.errors.push(CompileError::SyntaxError {
             code: Some(ErrorCode::E1004),
             message: Arc::from(message),
@@ -1104,5 +1151,16 @@ impl<'a> JsavParser<'a> {
     #[inline]
     fn is_at_end(&self) -> bool {
         self.peek().is_none_or(|t| t.kind == TokenKind::Eof)
+    }
+
+    /// Creates a nullptr placeholder for malformed syntax and records recovery.
+    fn recovery_null_expr(&mut self, span: SourceSpan) -> Expr {
+        self.mark_recovered(span.clone());
+        Expr::null_expr(span)
+    }
+
+    fn mark_recovered(&mut self, span: SourceSpan) {
+        self.recovered = true;
+        self.recovery_spans.push(span);
     }
 }

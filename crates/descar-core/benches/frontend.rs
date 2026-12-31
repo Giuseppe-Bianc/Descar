@@ -8,13 +8,20 @@ use descar_core::{
     semantic::type_checker::TypeChecker,
     syntax::{
         ast::{Expr, Stmt, TypeSyntax, stmt::VarBinding},
-        parser::JsavParser,
+        parser::{JsavParser, ParserResult},
     },
     tokens::number::Number,
 };
 
 const SOURCE: &str = include_str!("../../../dr_files/large_toy_program.dr");
+const NESTED_EXPRESSION_SOURCE: &str = "fun combine(left: i64, right: i64): i64 { return ((left + 1i32) * (right + 2i32)) / 3i32 }\nmain { var value: i64 = combine(10, 20)\n value + 1i32 }";
 const DECLARATION_COUNTS: [usize; 5] = [1, 10, 100, 1_000, 10_000];
+
+fn parse_result(file_name: &str, source: &str) -> ParserResult {
+    let mut lexer = Lexer::new(file_name, source);
+    let (tokens, _) = lexer_tokenize_with_errors(&mut lexer);
+    JsavParser::new(&tokens).parse_with_recovery()
+}
 
 fn configure_benchmark_group(group: &mut BenchmarkGroup<'_, WallTime>, warm_up: u64, measurement: u64) {
     group
@@ -29,7 +36,7 @@ fn configure_benchmark_group(group: &mut BenchmarkGroup<'_, WallTime>, warm_up: 
 fn frontend_benchmarks(c: &mut Criterion) {
     let mut lexer = Lexer::new("large_toy_program.dr", SOURCE);
     let (tokens, _) = lexer_tokenize_with_errors(&mut lexer);
-    let (unit, _) = JsavParser::new(&tokens).parse();
+    let parsed = JsavParser::new(&tokens).parse_with_recovery();
     let mut group = c.benchmark_group("frontend/large_toy_program");
     configure_benchmark_group(&mut group, 5, 10);
 
@@ -47,10 +54,31 @@ fn frontend_benchmarks(c: &mut Criterion) {
     group.bench_function("type_checker", |b| {
         b.iter(|| {
             let mut checker = TypeChecker::new();
-            black_box(checker.check(black_box(&unit.declarations)));
+            black_box(checker.check(black_box(&parsed.unit.declarations)));
         });
     });
 
+    group.bench_function("typed_type_checker", |b| {
+        b.iter(|| {
+            let mut checker = TypeChecker::new();
+            black_box(checker.analyze(black_box(&parsed)));
+        });
+    });
+
+    group.finish();
+}
+
+fn nested_expression_typed_analysis_benchmark(c: &mut Criterion) {
+    let parsed = parse_result("nested_expression_benchmark.dr", NESTED_EXPRESSION_SOURCE);
+    let mut group = c.benchmark_group("semantic/typed_analysis");
+    configure_benchmark_group(&mut group, 5, 10);
+    group.throughput(Throughput::Bytes(NESTED_EXPRESSION_SOURCE.len() as u64));
+    group.bench_function("nested_expression", |b| {
+        b.iter(|| {
+            let mut checker = TypeChecker::new();
+            black_box(checker.analyze(black_box(&parsed)));
+        });
+    });
     group.finish();
 }
 
@@ -131,22 +159,25 @@ fn frontend_end_to_end_benchmarks(c: &mut Criterion) {
             black_box(&lexer_errors);
 
             // 2. Parser
-            let (unit, parser_errors) = JsavParser::new(black_box(&tokens)).parse();
-
-            black_box(&parser_errors);
+            let parsed = JsavParser::new(black_box(&tokens)).parse_with_recovery();
 
             // 3. TypeChecker
             let mut checker = TypeChecker::new();
 
-            let type_errors = checker.check(black_box(&unit.declarations));
+            let typed_unit = checker.analyze(black_box(&parsed));
 
-            black_box(type_errors);
-            black_box(unit);
+            black_box(typed_unit);
         });
     });
 
     group.finish();
 }
 
-criterion_group!(benches, frontend_benchmarks, semantic_declaration_benchmarks, frontend_end_to_end_benchmarks);
+criterion_group!(
+    benches,
+    frontend_benchmarks,
+    semantic_declaration_benchmarks,
+    nested_expression_typed_analysis_benchmark,
+    frontend_end_to_end_benchmarks
+);
 criterion_main!(benches);
